@@ -315,7 +315,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
         </div>
       </section>
 
-      <p className="footer">Анализ, не финансов съвет. Вероятностите са от модел върху миналото поведение на цената и не отчитат непредвидими събития.</p>
+      <p className="footer">Анализ, не финансов съвет. Вероятностите са от модел върху миналото поведение на цената и не отчитат непредвидими събития. Графики: <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView Lightweight Charts™</a>.</p>
     </main>
   );
 }

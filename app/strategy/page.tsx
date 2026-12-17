@@ -7,7 +7,7 @@ import { cls, fmtPct } from "@/lib/format";
 import type { Line, Strategy } from "@/lib/strategy";
 
 const COLOR: Record<string, string> = { fair: "#b8901f", spy: "#4a8fe0", equal: "#c2618f" };
-const grown = (l: Line) => `$${Math.round((1 + l.stats.total) * 10000).toLocaleString("en-US")}`;
+const grown = (l: Line) => `$${Math.round(l.points.at(-1)! * 10000).toLocaleString("en-US")}`;
 
 export default function StrategyPage() {
   const [d, setD] = useState<{ strategy: Strategy | null; building: boolean; error: string | null } | null>(null);

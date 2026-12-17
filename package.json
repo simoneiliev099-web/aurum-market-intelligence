@@ -1,7 +1,7 @@
 {
   "name": "aurum-market-intelligence",
   "version": "4.0.0",
-  "description": "AI анализатор на пазарите: акции, крипто, Forex",
+  "description": "Self-hosted market dashboard that only calls a signal reliable when it survives out-of-sample testing",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -23,5 +23,13 @@
     "@types/react-dom": "^19.3.0",
     "typescript": "5.9"
   },
-  "private": true
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/simoneiliev099-web/aurum-market-intelligence"
+  }
 }

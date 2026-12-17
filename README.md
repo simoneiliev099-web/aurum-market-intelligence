@@ -1,70 +1,94 @@
 # AURUM
 
-A market dashboard for stocks, crypto, forex, commodities and indices that runs entirely on your own PC. The interface is in Bulgarian. No paid API is needed.
+[![CI](https://github.com/simoneiliev099-web/aurum-market-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/simoneiliev099-web/aurum-market-intelligence/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-d4af37)](LICENSE)
 
-Its main idea: **it only calls a signal reliable when the edge survives testing on data the model has never seen.** At the moment no signal passes, and the app says so instead of inventing one.
+**A self-hosted market dashboard that tells you when it has no edge.**
 
-![Strategy backtest page](docs/strategy.jpg)
+AURUM follows 245 stocks, currencies, cryptocurrencies, commodities and indices. It calls a signal reliable only if the edge survives testing on data the model has never seen. Right now none does, and the front page says so.
 
-## What it does
+It runs on your own PC and needs no account, API key or subscription. The interface is in Bulgarian, and [help with an English version](CONTRIBUTING.md) is very welcome.
 
-- **Today page**: reliable signals (if any), the strongest and weakest assets, and world news
-- **Asset page**: chart, 20+ indicators, model outlook, earnings date, P/E, interest rates, crypto futures data and news
-- **Position size calculator**: turns account size, risk % and stop into shares, forex lots or coins, always rounded down
-- **Portfolio**: live profit and loss in EUR or USD, concentration warnings and money at risk
-- **Alerts**: Windows and Telegram messages for a stop, a target, upcoming earnings or a new reliable signal
-- **Signal journal**: every prediction is stored before the outcome is known and is scored later
-- **Phone access**: optional, password protected, private networks only
+![Front page: no reliable signals today, strongest and weakest stocks](docs/today.jpg)
 
-## What the tests showed
+## A 34% strategy that really makes 9%
 
-**Buying the 10 strongest S&P 500 stocks every month (January 2005 to December 2026)**
+Buy the 10 strongest S&P 500 stocks, rebalance monthly, pay 0.1% per trade. The same rule, tested from January 2005 to December 2026:
 
-| Version | Per year | Worst drop | Sharpe |
+| Which companies could it choose from? | Per year | Worst drop | Sharpe |
 |---|---|---|---|
-| Choosing from companies in the index *at that time* | 9.2% | -66% | 0.43 |
-| S&P 500 fund (SPY) | 10.3% | -55% | 0.61 |
-| Choosing from *today's* index members | 33.7% | -63% | 1.02 |
+| *Today's* index members | **33.7%** | -63% | 1.02 |
+| Members *at that time* | **9.2%** | -66% | 0.43 |
+| No choosing, just hold SPY | **10.3%** | -55% | 0.61 |
 
-The last row is survivorship bias. A list of today's winners turns an ordinary strategy into a spectacular one. Prices were available for 698 of the 977 historical tickers (56% of members in 2005, 98% in 2026), so the early years are less certain.
+The difference is survivorship bias: today's list already knows who won. Many published backtests make this mistake, so AURUM shows both versions side by side.
 
-**Prediction model.** Walk-forward logistic regression, tested from June 2019 on 245 assets. No asset class has an edge that can be told apart from chance once uncertainty is clustered by month (99% interval).
+Even the fair version has gaps. Free prices exist for 698 of the 977 historical tickers, which covers 56% of members in 2005 and 98% in 2026.
 
-**A look-ahead bug found on the way.** Yahoo's daily forex "close" is really the price near the start of the day, while the high and low cover the whole day. Indicators could therefore see the future. `lib/market.ts` corrects it.
+![Strategy page: growth of $10,000 against the S&P 500](docs/strategy.jpg)
 
-## Run it
+## Quick start
 
-Requires Node.js 20.9 or newer. On Windows, double-click `start.bat`. Otherwise:
+You need [Node.js](https://nodejs.org) 20.9 or newer.
 
 ```
+git clone https://github.com/simoneiliev099-web/aurum-market-intelligence
+cd aurum-market-intelligence
 npm install
 npm run build
 npm start
 ```
 
-Then open http://localhost:3000. `autostart-on.bat` starts it at Windows sign-in, `autostart-off.bat` undoes that, and `stop.bat` stops it.
+Open http://localhost:3000. The first run spends a minute or two downloading ten years of prices and training. On Windows you can double-click `start.bat` instead.
 
-For local AI news reading, install [Ollama](https://ollama.com) and run `ollama pull gemma3:4b`. Without it, everything else still works.
+Optional: install [Ollama](https://ollama.com) and run `ollama pull gemma3:4b` to have a local AI sort and summarise the news.
+
+## What you get
+
+- **Asset page:** chart, 20+ indicators, model outlook, earnings date, P/E, interest rates, crypto futures data and news
+- **Position size calculator:** account, risk % and stop in; shares, forex lots or coins out, always rounded down
+- **Portfolio:** live profit and loss in EUR or USD, with concentration warnings
+- **Alerts:** Windows and Telegram messages for stops, targets, earnings and new reliable signals
+- **Signal journal:** predictions are stored before the outcome is known, then scored, mistakes included
+- **Phone access:** optional, password protected, private networks only
+
+![Asset page for Tesla with the position size calculator](docs/asset.jpg)
+
+## Does the model work?
+
+Not so far. It is a walk-forward logistic regression with 19 features, tested from June 2019 to December 2026. The numbers are percentage points above or below the expected hit rate, with a 99% interval clustered by month. An interval that includes zero may be pure chance.
+
+| | 5 days ahead | 20 days ahead |
+|---|---|---|
+| Stocks | +0.9 (-0.5 to 2.4) | +2.2 (-0.3 to 4.7) |
+| Crypto | -0.8 (-2.8 to 1.2) | +1.1 (-2.5 to 4.7) |
+| Forex | -0.5 (-2.0 to 1.0) | 0.0 (-2.7 to 2.7) |
+| Commodities | +1.1 (-0.6 to 2.8) | +1.5 (-1.2 to 4.1) |
+| Indices | +0.5 (-2.3 to 3.3) | +2.0 (-2.7 to 6.7) |
+
+An early version looked brilliant on forex. The cause was a look-ahead bug: Yahoo's daily forex "close" is really a price from near the start of the day, while the high and low cover all of it. If you use that data, see the fix in [`lib/market.ts`](lib/market.ts).
 
 ## How it is built
 
-Next.js 16, React 19 and TypeScript, with no database. Data lives in JSON files under `data/`, which is never committed.
+Next.js 16, React 19 and TypeScript. There is no database: your data stays in JSON files under `data/`, which git ignores.
 
 | Part | Files |
 |---|---|
-| Features, training and walk-forward test | `lib/model.ts`, `lib/brain.ts` |
+| Features, training, walk-forward test | `lib/model.ts`, `lib/brain.ts` |
 | Strategy backtest | `lib/strategyCore.ts`, `lib/strategy.ts` |
 | Position sizing and alert rules | `lib/sizing.ts`, `lib/alertRules.ts` |
 | Journal | `lib/journal.ts` |
 | Launcher and phone access | `run.cjs` |
-| Local request guard | `proxy.ts` |
 
-`npm test` checks the backtest, journal, sizing, alerts and phone access with made-up prices whose answers are known.
+`npm test` runs 42 checks against made-up prices with known answers. They cover look-ahead, delisting, costs, sizing, alerts and phone access.
 
-**Security.** The site listens on localhost only. Phone access is a separate, off-by-default door with a scrypt-hashed password, an attempt limit, and a short list of things a phone may change. On plain Wi-Fi the connection is not encrypted.
+The site listens on localhost only. Phone access is off until you set a password. It uses plain HTTP, so use it only on a network you trust or through a VPN such as Tailscale.
 
-## Data sources
+## Data and credits
 
-Yahoo Finance, Nasdaq, BIS, Binance, Google News, GDELT, alternative.me, and historical index membership from [fja05680/sp500](https://github.com/fja05680/sp500) (MIT).
+Prices come from Yahoo Finance through an unofficial interface that can change or stop at any time. Check each provider's terms before using the data for anything beyond personal study. Other sources are Nasdaq, BIS, Binance, Google News, GDELT, alternative.me and the Forex Factory calendar.
 
-Built with the help of Claude Code. This is a learning project, not financial advice.
+Historical index membership is from [fja05680/sp500](https://github.com/fja05680/sp500) (MIT). Charts use [TradingView Lightweight Charts™](https://www.tradingview.com/) (Apache 2.0). Built with the help of Claude Code.
+
+**Not financial advice.** AURUM is a learning project. It never places trades, and past results do not predict future ones.
+
+[MIT license](LICENSE)

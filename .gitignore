@@ -9,3 +9,4 @@ next-env.d.ts
 !.env.local.example
 *.log
 *.pid
+PROGRESS.md
