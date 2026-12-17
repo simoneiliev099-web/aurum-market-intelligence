@@ -1,3 +1,4 @@
+import { type Tr, translator } from "./i18n";
 import { bollinger, Candle, ema, macd, rsi, sma } from "./indicators";
 
 export type Vote = "buy" | "sell" | "neutral";
@@ -156,7 +157,7 @@ function mfi(c: Candle[], n = 14) {
 
 const fmt = (v: number | null | undefined, d = 1) => (v == null || !isFinite(v) ? "—" : v.toFixed(d));
 
-export function computeTechnicals(c: Candle[]): Technicals {
+export function computeTechnicals(c: Candle[], tr: Tr = translator("bg")): Technicals {
   const len = c.length;
   const closes = c.map((x) => x.c);
   const hasVol = c.slice(-30).some((x) => x.v > 0);
@@ -222,11 +223,11 @@ export function computeTechnicals(c: Candle[]): Technicals {
   if (hasVol) rd.push({ name: "MFI (14)", group: "Обем", value: fmt(MF[i], 0), vote: (MF[i] ?? 50) < 20 ? "buy" : (MF[i] ?? 50) > 80 ? "sell" : "neutral", note: "Парични потоци (цена × обем)" });
   if (hasVol) rd.push({ name: "OBV", group: "Обем", value: OBV[i] > (obvMa[i] ?? 0) ? "↑" : "↓", vote: OBV[i] > (obvMa[i] ?? 0) ? "buy" : "sell", note: OBV[i] > (obvMa[i] ?? 0) ? "Обемът подкрепя покупките" : "Обемът подкрепя продажбите" });
   const adxV = A.ADX[i];
-  rd.push({ name: "ADX (14)", group: "Тренд", value: fmt(adxV, 0), vote: adxV == null || adxV < 20 ? "neutral" : (A.PDI[i] ?? 0) > (A.MDI[i] ?? 0) ? "buy" : "sell", note: adxV == null ? "" : adxV < 20 ? "Няма ясен тренд" : `${adxV > 40 ? "Много силен" : "Силен"} тренд ${(A.PDI[i] ?? 0) > (A.MDI[i] ?? 0) ? "нагоре" : "надолу"}` });
+  rd.push({ name: "ADX (14)", group: "Тренд", value: fmt(adxV, 0), vote: adxV == null || adxV < 20 ? "neutral" : (A.PDI[i] ?? 0) > (A.MDI[i] ?? 0) ? "buy" : "sell", note: adxV == null ? "" : adxV < 20 ? "Няма ясен тренд" : tr`${adxV > 40 ? tr("Много силен") : tr("Силен")} тренд ${(A.PDI[i] ?? 0) > (A.MDI[i] ?? 0) ? tr("нагоре") : tr("надолу")}` });
   rd.push({ name: "Supertrend (10,3)", group: "Тренд", value: fmt(ST.line[i], x < 10 ? 4 : 2), vote: ST.dir[i] === 1 ? "buy" : "sell", note: ST.dir[i] === 1 ? "Възходящ режим" : "Низходящ режим" });
   const top = Math.max(I.spanA[i] ?? -Infinity, I.spanB[i] ?? -Infinity);
   const bot = Math.min(I.spanA[i] ?? Infinity, I.spanB[i] ?? Infinity);
-  rd.push({ name: "Ichimoku облак", group: "Тренд", value: x > top ? "над облака" : x < bot ? "под облака" : "в облака", vote: x > top && (I.tenkan[i] ?? 0) > (I.kijun[i] ?? 0) ? "buy" : x < bot && (I.tenkan[i] ?? 0) < (I.kijun[i] ?? 0) ? "sell" : "neutral", note: `Tenkan ${(I.tenkan[i] ?? 0) > (I.kijun[i] ?? 0) ? "над" : "под"} Kijun` });
+  rd.push({ name: "Ichimoku облак", group: "Тренд", value: x > top ? "над облака" : x < bot ? "под облака" : "в облака", vote: x > top && (I.tenkan[i] ?? 0) > (I.kijun[i] ?? 0) ? "buy" : x < bot && (I.tenkan[i] ?? 0) < (I.kijun[i] ?? 0) ? "sell" : "neutral", note: `Tenkan ${(I.tenkan[i] ?? 0) > (I.kijun[i] ?? 0) ? tr("над") : tr("под")} Kijun` });
   const pb = B.upper[i] != null ? (x - (B.lower[i] as number)) / ((B.upper[i] as number) - (B.lower[i] as number)) : null;
   rd.push({ name: "Bollinger (20,2)", group: "Тренд", value: pb == null ? "—" : `${(pb * 100).toFixed(0)}%`, vote: pb != null && pb < 0 ? "buy" : pb != null && pb > 1 ? "sell" : "neutral", note: "Позиция в канала (0% долна, 100% горна лента)" });
   for (const m of maDefs) {

@@ -1,4 +1,5 @@
 "use client";
+import { useTr } from "@/components/Lang";
 import { useRef, useState } from "react";
 
 export interface EquityLine { key: string; name: string; color: string; points: number[] }
@@ -7,6 +8,7 @@ const usd = (v: number) => `$${(v * 10000).toLocaleString("en-US", { maximumFrac
 
 /** Колко щяха да станат $10,000. Скалата е логаритмична: равни стъпки = равни проценти. */
 export default function EquityChart({ days, lines }: { days: number[]; lines: EquityLine[] }) {
+  const tr = useTr();
   const [i, setI] = useState<number | null>(null), box = useRef<SVGSVGElement>(null), n = days.length;
   const all = lines.flatMap((l) => l.points), lo = Math.log(Math.min(...all) * 0.95), hi = Math.log(Math.max(...all) * 1.08);
   const x = (k: number) => L + ((days[k] - days[0]) / (days[n - 1] - days[0])) * (W - L - R), y = (v: number) => T + (1 - (Math.log(v) - lo) / (hi - lo)) * (H - T - B);
@@ -22,11 +24,11 @@ export default function EquityChart({ days, lines }: { days: number[]; lines: Eq
   return (
     <div>
       <div className="legend num">
-        <span className="faint">{new Date(days[at] * 864e5).toLocaleDateString("bg-BG", { month: "long", year: "numeric" })}</span>
+        <span className="faint">{new Date(days[at] * 864e5).toLocaleDateString(tr("bg-BG"), { month: "long", year: "numeric" })}</span>
         {lines.map((l) => <span key={l.key}><i style={{ background: l.color }} />{l.name}: <b>{usd(l.points[at])}</b></span>)}
       </div>
       <svg ref={box} viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", touchAction: "pan-y" }} role="img" tabIndex={0}
-        aria-label={`Колко щяха да станат $10,000. ${lines.map((l) => `${l.name}: ${usd(l.points[n - 1])}`).join(", ")}`}
+        aria-label={tr`Колко щяха да станат $10,000. ${lines.map((l) => `${l.name}: ${usd(l.points[n - 1])}`).join(", ")}`}
         onPointerMove={move} onPointerLeave={() => setI(null)} onBlur={() => setI(null)}
         onKeyDown={(e) => { if (e.key === "ArrowLeft") setI(Math.max(0, at - 4)); if (e.key === "ArrowRight") setI(Math.min(n - 1, at + 4)); }}>
         {ticks.map((v) => <g key={v}><line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,.06)" /><text x={L - 8} y={y(v) + 4} fill="#9a958a" fontSize="12" textAnchor="end">{usd(v)}</text></g>)}

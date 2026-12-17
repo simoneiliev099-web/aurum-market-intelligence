@@ -64,7 +64,7 @@ async function build(): Promise<Strategy> {
     }
   }));
   const found = [...every].filter((s) => close.has(yahoo(RENAMED[s] || s)));
-  if (found.length < every.size * 0.4) throw new Error(`Yahoo върна само ${found.length} от ${every.size} фирми`);
+  if (found.length < every.size * 0.4) throw new Error("Yahoo върна твърде малко фирми");
 
   const P: Panel = { days, close };
   const tick = (l: string[]) => [...new Set(l.map((s) => yahoo(RENAMED[s] || s)))];
@@ -130,7 +130,7 @@ export async function getStrategy() {
   if (!S.val) { const v = await readStore<Strategy>("strategy.json"); if (v?.version === VERSION) S.val = v; }
   if ((!S.val || Date.now() - S.val.at > 7 * 864e5) && !S.job && Date.now() - S.tried > 10 * 60_000) {
     S.tried = Date.now();
-    S.job = build().then((v) => { S.val = v; S.error = null; }).catch((e) => { S.error = (e as Error).message; console.error("[aurum] стратегия:", e); }).finally(() => { S.job = null; });
+    S.job = build().then((v) => { S.val = v; S.error = null; }).catch((e) => { S.error = (e as Error).message; console.error("[aurum] strategy:", e); }).finally(() => { S.job = null; });
   }
   return { strategy: S.val, building: !!S.job, error: S.error };
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useTr } from "@/components/Lang";
 import { use, useEffect, useRef, useState } from "react";
 import AIPanel from "@/components/AIPanel";
 import AssetVerdict from "@/components/AssetVerdict";
@@ -58,6 +59,7 @@ function Gauge({ score }: { score: number }) {
 }
 
 export default function AssetPage({ params }: { params: Promise<{ symbol: string }> }) {
+  const tr = useTr();
   const { symbol } = use(params);
   const [data, setData] = useState<AssetData | null>(null);
   const [err, setErr] = useState(false);
@@ -92,7 +94,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
       : { candles: data.candles, lines: [{ data: data.series.sma50, color: "#d4af37" }, { data: data.series.sma200, color: "rgba(239,227,196,0.55)", dashed: true, width: 1 as const }], intraday: false };
   }, [data, interval, horizon]);
 
-  if (err) return <main className="shell"><div className="demo-banner">Не успях да заредя този актив. Провери символа (напр. TSLA, BTC-USD, EURUSD=X).</div></main>;
+  if (err) return <main className="shell"><div className="demo-banner">{tr("Не успях да заредя този актив. Провери символа (напр. TSLA, BTC-USD, EURUSD=X).")}</div></main>;
   if (!data) return (
     <main className="shell">
       <div className="skeleton" style={{ height: 90, margin: "40px 0 26px", maxWidth: 520 }} />
@@ -118,21 +120,21 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
       <section className="asset-head">
         <div style={{ flex: 1, minWidth: 280 }}>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <span className="chip">{CLASS_LABEL[data.cls]}</span>
+            <span className="chip">{tr(CLASS_LABEL[data.cls])}</span>
             <span className="faint" style={{ fontSize: 13 }}>{data.symbol}{data.exchange ? ` · ${data.exchange}` : ""}</span>
           </div>
-          <h1>{data.name}</h1>
+          <h1>{tr(data.name)}</h1>
           <div className="tabs" style={{ marginTop: 18 }}>
-            <button className={horizon === "short" ? "on" : ""} onClick={() => { setHorizon("short"); setRange(183); }}>Краткосрочно · дни</button>
-            <button className={horizon === "long" ? "on" : ""} onClick={() => { setHorizon("long"); setRange(730); setInterval("1d"); }}>Дългосрочно · месеци</button>
+            <button className={horizon === "short" ? "on" : ""} onClick={() => { setHorizon("short"); setRange(183); }}>{tr("Краткосрочно · дни")}</button>
+            <button className={horizon === "long" ? "on" : ""} onClick={() => { setHorizon("long"); setRange(730); setInterval("1d"); }}>{tr("Дългосрочно · месеци")}</button>
           </div>
         </div>
         <div style={{ textAlign: "right" }}>
           <div className="asset-price num gold-text">{fmtPrice(m.price, data.currency)}</div>
           <div className="num" style={{ marginTop: 8, display: "flex", gap: 16, justifyContent: "flex-end", fontSize: 14 }}>
-            <span className={cls(m.change1d)}>1Д {fmtPct(m.change1d, 2)}</span>
-            <span className={cls(m.change1m)}>1М {fmtPct(m.change1m)}</span>
-            <span className={cls(m.change1y)}>1Г {fmtPct(m.change1y)}</span>
+            <span className={cls(m.change1d)}>{tr("1Д ")}{fmtPct(m.change1d, 2)}</span>
+            <span className={cls(m.change1m)}>{tr("1М ")}{fmtPct(m.change1m)}</span>
+            <span className={cls(m.change1y)}>{tr("1Г ")}{fmtPct(m.change1y)}</span>
           </div>
         </div>
       </section>
@@ -140,20 +142,20 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
       <section className="grid g-main" style={{ marginBottom: 20 }}>
         <div className="panel panel-pad">
           <div className="panel-title">
-            <h3>Графика</h3>
+            <h3>{tr("Графика")}</h3>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {data.intraday && (
                 <div className="tabs">
-                  <button className={interval === "1h" ? "on" : ""} onClick={() => setInterval("1h")}>1 час</button>
-                  <button className={interval === "1d" ? "on" : ""} onClick={() => setInterval("1d")}>1 ден</button>
+                  <button className={interval === "1h" ? "on" : ""} onClick={() => setInterval("1h")}>{tr("1 час")}</button>
+                  <button className={interval === "1d" ? "on" : ""} onClick={() => setInterval("1d")}>{tr("1 ден")}</button>
                 </div>
               )}
-              {interval === "1d" && <div className="tabs">{RANGES.map((r) => <button key={r.l} className={range === r.d ? "on" : ""} onClick={() => setRange(r.d)}>{r.l}</button>)}</div>}
+              {interval === "1d" && <div className="tabs">{RANGES.map((r) => <button key={r.l} className={range === r.d ? "on" : ""} onClick={() => setRange(r.d)}>{tr(r.l)}</button>)}</div>}
             </div>
           </div>
           {chart && <PriceChart candles={chart.candles} lines={chart.lines} days={chart.intraday ? 20 : range} intraday={chart.intraday} />}
           <div className="faint" style={{ fontSize: 12, marginTop: 8 }}>
-            <span style={{ color: "#d4af37" }}>━</span> {horizon === "short" || interval === "1h" ? "EMA 9" : "50-дневна средна"} &nbsp; <span style={{ color: "rgba(239,227,196,.6)" }}>┅</span> {horizon === "short" || interval === "1h" ? "EMA 21" : "200-дневна средна"}
+            <span style={{ color: "#d4af37" }}>━</span> {horizon === "short" || interval === "1h" ? "EMA 9" : tr("50-дневна средна")} &nbsp; <span style={{ color: "rgba(239,227,196,.6)" }}>┅</span> {horizon === "short" || interval === "1h" ? "EMA 21" : tr("200-дневна средна")}
           </div>
         </div>
         <AssetVerdict symbol={sym} cls={data.cls} state={state} row={row} />
@@ -165,33 +167,29 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
 
       <section className="expert-only" style={{ marginBottom: 20 }}>
         <div className="panel panel-pad">
-          <div className="panel-title"><h3>Сбор от индикатори (не е доказан) · {horizon === "short" ? "дни" : "месеци"}</h3><span className={`badge tone-${sig.tone}`}>{sig.label}</span></div>
+          <div className="panel-title"><h3>{tr("Сбор от индикатори (не е доказан) · ")}{horizon === "short" ? tr("дни") : tr("месеци")}</h3><span className={`badge tone-${sig.tone}`}>{tr(sig.label)}</span></div>
           <div style={{ display: "grid", placeItems: "center" }}><Gauge score={sig.score} /></div>
           <div style={{ marginTop: 8 }}>
             {sig.components.map((c) => (
               <div className="comp" key={c.key}>
-                <span className="muted">{c.label}</span>
+                <span className="muted">{tr(c.label)}</span>
                 <ScoreBar value={c.value} max={1} />
                 <b className={`num ${cls(c.value)}`} style={{ textAlign: "right" }}>{Math.round(c.value * 100)}</b>
-                <span className="note">{c.note}</span>
+                <span className="note">{tr(c.note)}</span>
               </div>
             ))}
           </div>
           <div className="verdict" style={{ marginTop: 16, padding: 16 }}>
-            <div className="stat-label" style={{ marginBottom: 6 }}>Колко е познавал този сбор тук</div>
+            <div className="stat-label" style={{ marginBottom: 6 }}>{tr("Колко е познавал този сбор тук")}</div>
             {horizon === "short" && data.short.backtest.combinedAccuracy != null ? (
               <div className="num" style={{ fontSize: 14 }}>
-                Краткосрочният сигнал е познал посоката за {bt.horizon} дни в <b className="gold-text">{Math.round(data.short.backtest.combinedAccuracy * 100)}%</b> от случаите
-                ({bt.signalDays} сигнала „купи“, {data.short.backtest.shortSignals} „продай“; 50% е случайност).
-                <div className="muted" style={{ marginTop: 6 }}>{bt.verdict}</div>
+                {tr("Краткосрочният сигнал е познал посоката за ")}{bt.horizon} {tr(" дни в ")}<b className="gold-text">{Math.round(data.short.backtest.combinedAccuracy * 100)}%</b> {tr(" от случаите (")}{bt.signalDays} {tr(" сигнала „купи“, ")}{data.short.backtest.shortSignals} {tr(" „продай“; 50% е случайност).")}<div className="muted" style={{ marginTop: 6 }}>{tr(bt.verdict)}</div>
               </div>
             ) : bt.hitRate !== null ? (
               <div className="num" style={{ fontSize: 14 }}>
-                При сигнал „купувай“ цената е била по-висока след {bt.horizon} дни в <b className="gold-text">{Math.round(bt.hitRate * 100)}%</b> от случаите
-                (базово: {Math.round(bt.baseRate * 100)}%, {bt.signalDays} сигнала).
-                <div className="muted" style={{ marginTop: 6 }}>{bt.verdict}</div>
+                {tr("При сигнал „купувай“ цената е била по-висока след ")}{bt.horizon} {tr(" дни в ")}<b className="gold-text">{Math.round(bt.hitRate * 100)}%</b> {tr(" от случаите (базово: ")}{Math.round(bt.baseRate * 100)}%, {bt.signalDays} {tr(" сигнала).")}<div className="muted" style={{ marginTop: 6 }}>{tr(bt.verdict)}</div>
               </div>
-            ) : <div className="muted" style={{ fontSize: 14 }}>{bt.verdict}</div>}
+            ) : <div className="muted" style={{ fontSize: 14 }}>{tr(bt.verdict)}</div>}
           </div>
         </div>
       </section>
@@ -199,41 +197,41 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
       <section className="grid g-main expert-only" style={{ marginBottom: 20 }}>
         <div className="panel panel-pad">
           <div className="panel-title">
-            <div><div className="eyebrow">Краткосрочно · до {plan.holdDays} дни</div><h3 style={{ marginTop: 6 }}>Примерни нива</h3></div>
-            <span className={`serif dir-${plan.direction}`} style={{ fontSize: 26 }}>{plan.direction === "long" ? "▲ Купи" : plan.direction === "short" ? "▼ Продай" : "◆ Няма сигнал"}</span>
+            <div><div className="eyebrow">{tr("Краткосрочно · до ")}{plan.holdDays} {tr(" дни")}</div><h3 style={{ marginTop: 6 }}>{tr("Примерни нива")}</h3></div>
+            <span className={`serif dir-${plan.direction}`} style={{ fontSize: 26 }}>{plan.direction === "long" ? tr("▲ Купи") : plan.direction === "short" ? tr("▼ Продай") : tr("◆ Няма сигнал")}</span>
           </div>
           {plan.direction === "wait" ? (
-            <p className="muted">Няма надежден сигнал, затова няма препоръчана сделка. Нивата показват само къде биха били стопът и целта при {dir > 0 ? "покупка" : "продажба"}.</p>
+            <p className="muted">{tr("Няма надежден сигнал, затова няма препоръчана сделка. Нивата показват само къде биха били стопът и целта при ")}{dir > 0 ? tr("покупка") : tr("продажба")}.</p>
           ) : null}
           <div className="plan num">
-            <div><div className="k">Вход</div><div className="v">{fmtPrice(plan.entry, data.currency)}</div></div>
-            <div><div className="k">Стоп-загуба</div><div className="v down">{fmtPrice(plan.stop, data.currency)}</div><div className="faint" style={{ fontSize: 12 }}>риск {fmtPct(plan.riskPct, 1, false)}</div></div>
-            <div><div className="k">Цел</div><div className="v up">{fmtPrice(plan.target, data.currency)}</div><div className="faint" style={{ fontSize: 12 }}>печалба {fmtPct(plan.rewardPct, 1, false)}</div></div>
+            <div><div className="k">{tr("Вход")}</div><div className="v">{fmtPrice(plan.entry, data.currency)}</div></div>
+            <div><div className="k">{tr("Стоп-загуба")}</div><div className="v down">{fmtPrice(plan.stop, data.currency)}</div><div className="faint" style={{ fontSize: 12 }}>{tr("риск ")}{fmtPct(plan.riskPct, 1, false)}</div></div>
+            <div><div className="k">{tr("Цел")}</div><div className="v up">{fmtPrice(plan.target, data.currency)}</div><div className="faint" style={{ fontSize: 12 }}>{tr("печалба ")}{fmtPct(plan.rewardPct, 1, false)}</div></div>
           </div>
           <div className="kv num">
-            <div><span>Печалба : риск</span><b>{plan.rr.toFixed(1)} : 1</b></div>
-            <div><span>Шанс целта първа</span><b className="gold-text">{plan.probTarget != null ? `${Math.round(plan.probTarget * 100)}%` : "—"}</b></div>
-            <div><span>Шанс стопът първи</span><b>{plan.probStop != null ? `${Math.round(plan.probStop * 100)}%` : "—"}</b></div>
-            <div><span>Познавал е в миналото</span><b>{data.short.backtest.combinedAccuracy != null ? `${Math.round(data.short.backtest.combinedAccuracy * 100)}%` : "—"}</b></div>
+            <div><span>{tr("Печалба : риск")}</span><b>{plan.rr.toFixed(1)} : 1</b></div>
+            <div><span>{tr("Шанс целта първа")}</span><b className="gold-text">{plan.probTarget != null ? `${Math.round(plan.probTarget * 100)}%` : "—"}</b></div>
+            <div><span>{tr("Шанс стопът първи")}</span><b>{plan.probStop != null ? `${Math.round(plan.probStop * 100)}%` : "—"}</b></div>
+            <div><span>{tr("Познавал е в миналото")}</span><b>{data.short.backtest.combinedAccuracy != null ? `${Math.round(data.short.backtest.combinedAccuracy * 100)}%` : "—"}</b></div>
           </div>
-          <div className="faint" style={{ fontSize: 12, marginTop: 10 }}>Стоп на 1.5 × ATR, цел на 2.5 × ATR. Шансовете са от 4000 симулации върху реалните дневни движения без предположение за посока.</div>
-          <div className="stat-label" style={{ margin: "22px 0 8px" }}>Ключови нива</div>
+          <div className="faint" style={{ fontSize: 12, marginTop: 10 }}>{tr("Стоп на 1.5 × ATR, цел на 2.5 × ATR. Шансовете са от 4000 симулации върху реалните дневни движения без предположение за посока.")}</div>
+          <div className="stat-label" style={{ margin: "22px 0 8px" }}>{tr("Ключови нива")}</div>
           <div className="kv num">
-            <div><span>Съпротива R2 / R1</span><b>{fmtPrice(tech.pivots.r2, data.currency)} / {fmtPrice(tech.pivots.r1, data.currency)}</b></div>
-            <div><span>Пивот</span><b>{fmtPrice(tech.pivots.p, data.currency)}</b></div>
-            <div><span>Подкрепа S1 / S2</span><b>{fmtPrice(tech.pivots.s1, data.currency)} / {fmtPrice(tech.pivots.s2, data.currency)}</b></div>
-            <div><span>Фибоначи 38.2 / 61.8%</span><b>{fmtPrice(tech.fib[2].price, data.currency)} / {fmtPrice(tech.fib[4].price, data.currency)}</b></div>
+            <div><span>{tr("Съпротива R2 / R1")}</span><b>{fmtPrice(tech.pivots.r2, data.currency)} / {fmtPrice(tech.pivots.r1, data.currency)}</b></div>
+            <div><span>{tr("Пивот")}</span><b>{fmtPrice(tech.pivots.p, data.currency)}</b></div>
+            <div><span>{tr("Подкрепа S1 / S2")}</span><b>{fmtPrice(tech.pivots.s1, data.currency)} / {fmtPrice(tech.pivots.s2, data.currency)}</b></div>
+            <div><span>{tr("Фибоначи 38.2 / 61.8%")}</span><b>{fmtPrice(tech.fib[2].price, data.currency)} / {fmtPrice(tech.fib[4].price, data.currency)}</b></div>
           </div>
         </div>
         <div className="panel panel-pad">
-          <div className="panel-title"><h3>Индикатори</h3><span className={`badge tone-${tech.summary.score >= 50 ? "strong-buy" : tech.summary.score >= 15 ? "buy" : tech.summary.score <= -50 ? "strong-sell" : tech.summary.score <= -15 ? "sell" : "neutral"}`}>{tech.summary.label}</span></div>
+          <div className="panel-title"><h3>{tr("Индикатори")}</h3><span className={`badge tone-${tech.summary.score >= 50 ? "strong-buy" : tech.summary.score >= 15 ? "buy" : tech.summary.score <= -50 ? "strong-sell" : tech.summary.score <= -15 ? "sell" : "neutral"}`}>{tr(tech.summary.label)}</span></div>
           <div className="votebar" style={{ width: "100%", height: 8 }}>
             <span style={{ width: `${(tech.summary.buy / tech.readings.length) * 100}%`, background: "var(--up)" }} />
             <span style={{ width: `${(tech.summary.neutral / tech.readings.length) * 100}%`, background: "rgba(239,227,196,.25)" }} />
             <span style={{ width: `${(tech.summary.sell / tech.readings.length) * 100}%`, background: "var(--down)" }} />
           </div>
           <div className="num" style={{ display: "flex", justifyContent: "space-between", fontSize: 13, margin: "8px 0 4px" }}>
-            <span className="up">Купи {tech.summary.buy}</span><span className="muted">Неутрални {tech.summary.neutral}</span><span className="down">Продай {tech.summary.sell}</span>
+            <span className="up">{tr("Купи ")}{tech.summary.buy}</span><span className="muted">{tr("Неутрални ")}{tech.summary.neutral}</span><span className="down">{tr("Продай ")}{tech.summary.sell}</span>
           </div>
           <div className="scroll" style={{ maxHeight: 560 }}>
             <table className="ind-table num">
@@ -242,12 +240,12 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
                   const rs = tech.readings.filter((r) => r.group === g);
                   if (!rs.length) return null;
                   return [
-                    <tr key={g}><td colSpan={3} className="ind-group">{g}</td></tr>,
+                    <tr key={g}><td colSpan={3} className="ind-group">{tr(g)}</td></tr>,
                     ...rs.map((r) => (
-                      <tr key={r.name} title={r.note}>
-                        <td>{r.name}<div className="faint" style={{ fontSize: 11 }}>{r.note}</div></td>
-                        <td style={{ textAlign: "right" }}>{r.value}</td>
-                        <td style={{ textAlign: "right" }}><span className={`vote vote-${r.vote}`}>{VOTE[r.vote]}</span></td>
+                      <tr key={r.name} title={tr(r.note)}>
+                        <td>{tr(r.name)}<div className="faint" style={{ fontSize: 11 }}>{tr(r.note)}</div></td>
+                        <td style={{ textAlign: "right" }}>{tr(r.value)}</td>
+                        <td style={{ textAlign: "right" }}><span className={`vote vote-${r.vote}`}>{tr(VOTE[r.vote])}</span></td>
                       </tr>
                     )),
                   ];
@@ -260,9 +258,9 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
 
       <section style={{ marginBottom: 20 }}>
         <AIPanel
-          title={`Анализ: ${data.name}`}
-          subtitle="Числата, новините и твоята инвестиция от калкулатора, събрани в един текст."
-          buttonLabel="Анализирай"
+          title={tr`Анализ: ${tr(data.name)}`}
+          subtitle={tr("Числата, новините и твоята инвестиция от калкулатора, събрани в един текст.")}
+          buttonLabel={tr("Анализирай")}
           buildPayload={() => ({
             mode: "asset",
             symbol: data.symbol, name: data.name, cls: data.cls,
@@ -293,29 +291,29 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
 
       <section className="grid g-main news-row">
         <div className="panel panel-pad expert-only">
-          <div className="panel-title"><h3>Ключови показатели</h3></div>
+          <div className="panel-title"><h3>{tr("Ключови показатели")}</h3></div>
           <div className="kv num">
             <div><span>RSI (14)</span><b>{m.rsi14?.toFixed(0) ?? "—"}</b></div>
-            <div><span>Волатилност (год.)</span><b>{fmtPct(m.volAnnual, 0, false)}</b></div>
-            <div><span>50-дн. средна</span><b>{fmtPrice(m.sma50, data.currency)}</b></div>
-            <div><span>200-дн. средна</span><b>{fmtPrice(m.sma200, data.currency)}</b></div>
-            <div><span>52-седм. връх</span><b>{fmtPrice(m.high52, data.currency)}</b></div>
-            <div><span>52-седм. дъно</span><b>{fmtPrice(m.low52, data.currency)}</b></div>
-            <div><span>Подкрепа (60д)</span><b>{fmtPrice(m.support, data.currency)}</b></div>
-            <div><span>Съпротива (60д)</span><b>{fmtPrice(m.resistance, data.currency)}</b></div>
-            <div><span>Макс. спад (1г)</span><b className="down">{fmtPct(m.maxDrawdown1y)}</b></div>
-            <div><span>Sharpe (1г)</span><b>{m.sharpe1y?.toFixed(2) ?? "—"}</b></div>
-            <div><span>Дневен обхват (ATR)</span><b>{fmtPct(m.atrPct, 2, false)}</b></div>
-            <div><span>3 / 6 месеца</span><b><span className={cls(m.change3m)}>{fmtPct(m.change3m)}</span> / <span className={cls(m.change6m)}>{fmtPct(m.change6m)}</span></b></div>
+            <div><span>{tr("Волатилност (год.)")}</span><b>{fmtPct(m.volAnnual, 0, false)}</b></div>
+            <div><span>{tr("50-дн. средна")}</span><b>{fmtPrice(m.sma50, data.currency)}</b></div>
+            <div><span>{tr("200-дн. средна")}</span><b>{fmtPrice(m.sma200, data.currency)}</b></div>
+            <div><span>{tr("52-седм. връх")}</span><b>{fmtPrice(m.high52, data.currency)}</b></div>
+            <div><span>{tr("52-седм. дъно")}</span><b>{fmtPrice(m.low52, data.currency)}</b></div>
+            <div><span>{tr("Подкрепа (60д)")}</span><b>{fmtPrice(m.support, data.currency)}</b></div>
+            <div><span>{tr("Съпротива (60д)")}</span><b>{fmtPrice(m.resistance, data.currency)}</b></div>
+            <div><span>{tr("Макс. спад (1г)")}</span><b className="down">{fmtPct(m.maxDrawdown1y)}</b></div>
+            <div><span>{tr("Sharpe (1г)")}</span><b>{m.sharpe1y?.toFixed(2) ?? "—"}</b></div>
+            <div><span>{tr("Дневен обхват (ATR)")}</span><b>{fmtPct(m.atrPct, 2, false)}</b></div>
+            <div><span>{tr("3 / 6 месеца")}</span><b><span className={cls(m.change3m)}>{fmtPct(m.change3m)}</span> / <span className={cls(m.change6m)}>{fmtPct(m.change6m)}</span></b></div>
           </div>
         </div>
         <div className="panel panel-pad">
-          <div className="panel-title"><h3>Новини</h3><span className="hint">{aiNews?.count ? `AI: ${aiNews.good} добри, ${aiNews.bad} лоши` : `${data.news.length} заглавия`}</span></div>
+          <div className="panel-title"><h3>{tr("Новини")}</h3><span className="hint">{aiNews?.count ? tr`AI: ${aiNews.good} добри, ${aiNews.bad} лоши` : tr`${data.news.length} заглавия`}</span></div>
           <NewsList items={news} />
         </div>
       </section>
 
-      <p className="footer">Анализ, не финансов съвет. Вероятностите са от модел върху миналото поведение на цената и не отчитат непредвидими събития. Графики: <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView Lightweight Charts™</a>.</p>
+      <p className="footer">{tr("Анализ, не финансов съвет. Вероятностите са от модел върху миналото поведение на цената и не отчитат непредвидими събития. Графики: ")}<a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView Lightweight Charts™</a>.</p>
     </main>
   );
 }

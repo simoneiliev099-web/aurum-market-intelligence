@@ -1,16 +1,17 @@
 import "server-only";
 import { randomBytes, scryptSync } from "node:crypto";
 import { networkInterfaces } from "node:os";
+import type { Lang } from "./i18n";
 import { readStore, writeStore } from "./store";
 
 /** Пази се само на този компютър, в data/settings.json. Тайните никога не се връщат към браузъра. */
 export interface Settings {
-  account: number; currency: "EUR" | "USD"; risk: number; windows: boolean;
+  account: number; currency: "EUR" | "USD"; risk: number; windows: boolean; lang: Lang | null;
   telegram: { token: string; chatId: string; on: boolean };
   phone: { on: boolean; salt: string; hash: string; secret: string };
 }
 const BASE: Settings = {
-  account: 1000, currency: "EUR", risk: 1, windows: true,
+  account: 1000, currency: "EUR", risk: 1, windows: true, lang: null,
   telegram: { token: "", chatId: "", on: false }, phone: { on: false, salt: "", hash: "", secret: "" },
 };
 export const PHONE_PORT = 3001;
@@ -38,6 +39,7 @@ export async function updateSettings(b: Record<string, unknown>): Promise<string
   if (b.account !== undefined) { const v = Number(b.account); if (!(v > 0 && v < 1e9)) return "Сумата трябва да е по-голяма от 0."; s.account = v; }
   if (b.risk !== undefined) { const v = Number(b.risk); if (!(v > 0 && v <= 10)) return "Рискът трябва да е между 0 и 10%."; s.risk = v; }
   if (b.currency === "EUR" || b.currency === "USD") s.currency = b.currency;
+  if (b.lang === "bg" || b.lang === "en") s.lang = b.lang;
   if (typeof b.windows === "boolean") s.windows = b.windows;
   if (typeof b.token === "string") {
     const t = b.token.trim();

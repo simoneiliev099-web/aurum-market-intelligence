@@ -1,3 +1,4 @@
+import { type Tr, translator } from "./i18n";
 import { AssetClass, tradingDaysPerYear } from "./universe";
 
 export interface Candle {
@@ -191,7 +192,7 @@ function pushConsensus(comps: ScoreComponent[], cons: (number | null)[] | null, 
     label: "Индикатори",
     value: clamp(v * 1.5),
     weight,
-    note: `Консенсус на 20+ индикатора: ${v > 0.15 ? "купуване" : v < -0.15 ? "продаване" : "неутрално"}`,
+    note: tr`Консенсус на 20+ индикатора: ${v > 0.15 ? tr("купуване") : v < -0.15 ? tr("продаване") : tr("неутрално")}`,
   });
 }
 
@@ -226,10 +227,10 @@ function scoreAt(
     }
     trend = clamp(0.3 * above50 + 0.3 * above200 + 0.2 * golden + 0.2 * clamp(slope));
     trendNote =
-      (above50 > 0 ? "Над" : "Под") +
-      " 50-дневната средна" +
-      (s200[i] !== null ? `, ${above200 > 0 ? "над" : "под"} 200-дневната` : "") +
-      (golden > 0 ? " (златен кръст)" : golden < 0 ? " (кръст на смъртта)" : "");
+      (above50 > 0 ? tr("Над") : tr("Под")) +
+      tr(" 50-дневната средна") +
+      (s200[i] !== null ? tr`, ${above200 > 0 ? tr("над") : tr("под")} 200-дневната` : "") +
+      (golden > 0 ? tr(" (златен кръст)") : golden < 0 ? tr(" (кръст на смъртта)") : "");
   }
   comps.push({ key: "trend", label: "Тренд", value: trend, weight: 0.3, note: trendNote });
 
@@ -242,7 +243,7 @@ function scoreAt(
     label: "Моментум",
     value: mom,
     weight: 0.25,
-    note: `3м: ${(lb(63) * 100).toFixed(1)}%, 6м: ${(lb(126) * 100).toFixed(1)}%`,
+    note: tr`3м: ${(lb(63) * 100).toFixed(1)}%, 6м: ${(lb(126) * 100).toFixed(1)}%`,
   });
 
   // 3) RSI (прекупеност/препроданост)
@@ -255,7 +256,7 @@ function scoreAt(
     else if (x < 25) rsiV = 0.8;
     else if (x < 30) rsiV = 0.4;
     else rsiV = (x - 50) / 100; // лек моментум
-    rsiNote = `RSI ${x.toFixed(0)}${x > 70 ? " · прекупен" : x < 30 ? " · препродаден" : ""}`;
+    rsiNote = `RSI ${x.toFixed(0)}${x > 70 ? tr(" · прекупен") : x < 30 ? tr(" · препродаден") : ""}`;
   }
   comps.push({ key: "rsi", label: "RSI", value: rsiV, weight: 0.15, note: rsiNote });
 
@@ -266,7 +267,7 @@ function scoreAt(
     const h = mh[i] as number;
     const prev = mh[i - 1] ?? h;
     mV = clamp((h > 0 ? 0.5 : -0.5) + (h > (prev as number) ? 0.3 : -0.3));
-    mNote = `Хистограма ${h > 0 ? "положителна" : "отрицателна"}, ${h > (prev as number) ? "расте" : "намалява"}`;
+    mNote = tr`Хистограма ${h > 0 ? tr("положителна") : tr("отрицателна")}, ${h > (prev as number) ? tr("расте") : tr("намалява")}`;
   }
   comps.push({ key: "macd", label: "MACD", value: mV, weight: 0.15, note: mNote });
 
@@ -277,7 +278,7 @@ function scoreAt(
     label: "Риск",
     value: riskV,
     weight: 0.15,
-    note: `Годишна волатилност ${(vol * 100).toFixed(0)}%`,
+    note: tr`Годишна волатилност ${(vol * 100).toFixed(0)}%`,
   });
 
   if (sentiment !== null) {
@@ -318,7 +319,11 @@ export interface Analysis {
   returns: number[];
 }
 
-export function analyze(candles: Candle[], cls: AssetClass, sentiment: number | null = null, cons: (number | null)[] | null = null): Analysis {
+// analyze and analyzeShort run start to finish without waiting, so one shared translator is safe here
+let tr: Tr = translator("bg");
+
+export function analyze(candles: Candle[], cls: AssetClass, sentiment: number | null = null, cons: (number | null)[] | null = null, t: Tr = translator("bg")): Analysis {
+  tr = t;
   const closes = candles.map((c) => c.c);
   const n = closes.length;
   const tdy = tradingDaysPerYear(cls);
@@ -466,7 +471,7 @@ function shortScoreAt(
     const above = c > b ? 1 : -1;
     const slope = i >= 3 && e9[i - 3] != null ? clamp(((a / (e9[i - 3] as number) - 1) / Math.max(dailyVol, 0.003)) * 0.5) : 0;
     t = clamp(0.4 * cross + 0.3 * above + 0.3 * slope);
-    tNote = `EMA9 ${a > b ? "над" : "под"} EMA21, цена ${c > b ? "над" : "под"} EMA21`;
+    tNote = tr`EMA9 ${a > b ? tr("над") : tr("под")} EMA21, цена ${c > b ? tr("над") : tr("под")} EMA21`;
   }
   comps.push({ key: "strend", label: "Тренд (дни)", value: t, weight: 0.3, note: tNote });
 
@@ -475,7 +480,7 @@ function shortScoreAt(
   const z5 = lb(5) / (Math.max(dailyVol, 0.002) * Math.sqrt(5));
   const z10 = lb(10) / (Math.max(dailyVol, 0.002) * Math.sqrt(10));
   const mom = clamp((0.5 * z5 + 0.5 * z10) / 1.5);
-  comps.push({ key: "smom", label: "Моментум", value: mom, weight: 0.25, note: `5д: ${((Math.exp(lb(5)) - 1) * 100).toFixed(1)}%, 10д: ${((Math.exp(lb(10)) - 1) * 100).toFixed(1)}%` });
+  comps.push({ key: "smom", label: "Моментум", value: mom, weight: 0.25, note: tr`5д: ${((Math.exp(lb(5)) - 1) * 100).toFixed(1)}%, 10д: ${((Math.exp(lb(10)) - 1) * 100).toFixed(1)}%` });
 
   // 3) RSI като прекупеност / препроданост
   let rv = 0;
@@ -483,7 +488,7 @@ function shortScoreAt(
   if (r[i] != null) {
     const x = r[i] as number;
     rv = x > 78 ? -0.9 : x > 70 ? -0.5 : x < 22 ? 0.9 : x < 30 ? 0.5 : (x - 50) / 80;
-    rNote = `RSI ${x.toFixed(0)}${x > 70 ? " · прекупен (риск от връщане)" : x < 30 ? " · препродаден (шанс за отскок)" : ""}`;
+    rNote = `RSI ${x.toFixed(0)}${x > 70 ? tr(" · прекупен (риск от връщане)") : x < 30 ? tr(" · препродаден (шанс за отскок)") : ""}`;
   }
   comps.push({ key: "srsi", label: "RSI", value: rv, weight: 0.15, note: rNote });
 
@@ -495,7 +500,7 @@ function shortScoreAt(
     const l = bbL[i] as number;
     const pb = (c - l) / Math.max(u - l, 1e-9);
     bv = pb > 1 ? -0.6 : pb > 0.9 ? -0.3 : pb < 0 ? 0.6 : pb < 0.1 ? 0.3 : 0;
-    bNote = `Позиция в канала ${(pb * 100).toFixed(0)}%`;
+    bNote = tr`Позиция в канала ${(pb * 100).toFixed(0)}%`;
   }
   comps.push({ key: "sbb", label: "Bollinger", value: bv, weight: 0.1, note: bNote });
 
@@ -506,7 +511,7 @@ function shortScoreAt(
     const h = mh[i] as number;
     const p = mh[i - 1] as number;
     mv = clamp((h > p ? 0.6 : -0.6) + (h > 0 ? 0.3 : -0.3));
-    mNote = h > p ? "Ускорява нагоре" : "Ускорява надолу";
+    mNote = h > p ? "Ускорява нагоре" : tr("Ускорява надолу");
   }
   comps.push({ key: "smacd", label: "MACD", value: mv, weight: 0.12, note: mNote });
 
@@ -515,7 +520,7 @@ function shortScoreAt(
     const ratio = candles[i].v / (volAvg[i] as number);
     const dir = i > 0 ? Math.sign(c - closes[i - 1]) : 0;
     const vv = clamp(dir * Math.min(Math.max(ratio - 1, 0), 2) * 0.5);
-    comps.push({ key: "svol", label: "Обем", value: vv, weight: 0.08, note: `${ratio.toFixed(1)}× спрямо средния` });
+    comps.push({ key: "svol", label: "Обем", value: vv, weight: 0.08, note: tr`${ratio.toFixed(1)}× спрямо средния` });
   }
 
   if (sentiment !== null) {
@@ -547,7 +552,8 @@ export function barrierProbability(returns: number[], up: number, down: number, 
   return { target: hitT / paths, stop: hitS / paths };
 }
 
-export function analyzeShort(candles: Candle[], cls: AssetClass, sentiment: number | null = null, cons: (number | null)[] | null = null): ShortAnalysis {
+export function analyzeShort(candles: Candle[], cls: AssetClass, sentiment: number | null = null, cons: (number | null)[] | null = null, t: Tr = translator("bg")): ShortAnalysis {
+  tr = t;
   const closes = candles.map((c) => c.c);
   const n = closes.length;
   const rets = logReturns(closes);
@@ -582,7 +588,7 @@ export function analyzeShort(candles: Candle[], cls: AssetClass, sentiment: numb
   let verdict = "Недостатъчно данни.";
   if (sig + sh >= 20 && combinedAccuracy !== null) {
     if (combinedAccuracy > 0.56) verdict = "Краткосрочният сигнал исторически е познавал посоката по-често от случайността при този актив.";
-    else if (combinedAccuracy > 0.51) verdict = "Леко над случайността. Ползвай стопа задължително.";
+    else if (combinedAccuracy > 0.51) verdict = tr("Леко над случайността. Ползвай стопа задължително.");
     else verdict = "Исторически краткосрочният сигнал тук е бил на ниво хвърляне на монета. Не търгувай само по него.";
   }
 

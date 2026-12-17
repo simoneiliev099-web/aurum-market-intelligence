@@ -63,5 +63,5 @@ export async function headlineEffects(about: string, titles: string[]): Promise<
     return { model, effects: titles.map((t) => cache[key(about, t, model)]?.v ?? null) };
   });
   N.queue = job.catch(() => {});
-  return job.catch((e) => { console.warn("[aurum] AI новини:", (e as Error).message); return null; });
+  return job.catch((e) => { console.warn("[aurum] AI news:", (e as Error).message); return null; });
 }

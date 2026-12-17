@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "node run.cjs",
     "typecheck": "tsc --noEmit",
-    "test": "node tests/strategy.cjs && node tests/journal.cjs && node tests/risk-alerts-door.cjs"
+    "test": "node tests/i18n.cjs && node tests/strategy.cjs && node tests/journal.cjs && node tests/risk-alerts-door.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

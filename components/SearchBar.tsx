@@ -1,4 +1,5 @@
 "use client";
+import { useTr } from "@/components/Lang";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CLASS_LABEL, AssetClass } from "@/lib/universe";
@@ -6,6 +7,7 @@ import { CLASS_LABEL, AssetClass } from "@/lib/universe";
 interface Hit { symbol: string; name: string; cls: AssetClass; exchange: string }
 
 export default function SearchBar({ onPick, placeholder }: { onPick?: (h: { symbol: string; name: string; cls: AssetClass }) => void; placeholder?: string } = {}) {
+  const tr = useTr();
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
   const [open, setOpen] = useState(false);
@@ -34,8 +36,8 @@ export default function SearchBar({ onPick, placeholder }: { onPick?: (h: { symb
     <div className="search" ref={box}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
       <input
-        placeholder={placeholder || "Търси: Tesla, BTC, EURUSD, злато…"}
-        aria-label="Търси актив"
+        placeholder={placeholder || tr("Търси: Tesla, BTC, EURUSD, злато…")}
+        aria-label={tr("Търси актив")}
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onFocus={() => hits.length && setOpen(true)}
@@ -50,8 +52,8 @@ export default function SearchBar({ onPick, placeholder }: { onPick?: (h: { symb
           {hits.map((h, i) => (
             <div key={h.symbol} className={`search-item ${i === active ? "active" : ""}`} onMouseDown={() => go(h.symbol)}>
               <span className="sym">{h.symbol}</span>
-              <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{h.name}</span>
-              <span className="chip">{CLASS_LABEL[h.cls]}</span>
+              <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{tr(h.name)}</span>
+              <span className="chip">{tr(CLASS_LABEL[h.cls])}</span>
             </div>
           ))}
         </div>

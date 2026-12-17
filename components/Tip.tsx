@@ -1,4 +1,5 @@
 "use client";
+import { useTr } from "@/components/Lang";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -29,6 +30,7 @@ const WORDS = {
 } as const;
 
 export default function Tip({ k, children }: { k: keyof typeof WORDS; children?: React.ReactNode }) {
+  const tr = useTr();
   const ref = useRef<HTMLButtonElement>(null);
   const [pos, setPos] = useState<{ x: number; y: number; up: boolean } | null>(null);
   const show = () => {
@@ -38,8 +40,8 @@ export default function Tip({ k, children }: { k: keyof typeof WORDS; children?:
   return (
     <>
       {children}
-      <button ref={ref} type="button" className="tip" aria-label={WORDS[k]} onMouseEnter={show} onMouseLeave={() => setPos(null)} onFocus={show} onBlur={() => setPos(null)} onClick={(e) => { e.stopPropagation(); e.preventDefault(); show(); }}>?</button>
-      {pos && createPortal(<div className="tip-box" style={{ left: pos.x, top: pos.y, transform: `translate(-50%, ${pos.up ? "-100%" : "0"})` }}>{WORDS[k]}</div>, document.body)}
+      <button ref={ref} type="button" className="tip" aria-label={tr(WORDS[k])} onMouseEnter={show} onMouseLeave={() => setPos(null)} onFocus={show} onBlur={() => setPos(null)} onClick={(e) => { e.stopPropagation(); e.preventDefault(); show(); }}>?</button>
+      {pos && createPortal(<div className="tip-box" style={{ left: pos.x, top: pos.y, transform: `translate(-50%, ${pos.up ? "-100%" : "0"})` }}>{tr(WORDS[k])}</div>, document.body)}
     </>
   );
 }

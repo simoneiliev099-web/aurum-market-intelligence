@@ -6,7 +6,7 @@
 
 AURUM follows 245 stocks, currencies, cryptocurrencies, commodities and indices. It calls a signal reliable only if the edge survives testing on data the model has never seen. Right now none does, and the front page says so.
 
-It runs on your own PC and needs no account, API key or subscription. The interface is in Bulgarian, and [help with an English version](CONTRIBUTING.md) is very welcome.
+It runs on your own PC and needs no account, API key or subscription. The interface is in English and Bulgarian: press **EN** or **BG** at the top right.
 
 ![Front page: no reliable signals today, strongest and weakest stocks](docs/today.jpg)
 
@@ -77,9 +77,10 @@ Next.js 16, React 19 and TypeScript. There is no database: your data stays in JS
 | Strategy backtest | `lib/strategyCore.ts`, `lib/strategy.ts` |
 | Position sizing and alert rules | `lib/sizing.ts`, `lib/alertRules.ts` |
 | Journal | `lib/journal.ts` |
+| Languages | `lib/i18n/` |
 | Launcher and phone access | `run.cjs` |
 
-`npm test` runs 42 checks against made-up prices with known answers. They cover look-ahead, delisting, costs, sizing, alerts and phone access.
+`npm test` runs 48 checks, most of them against made-up prices with known answers. They cover look-ahead, delisting, costs, sizing, alerts, phone access and missing translations.
 
 The site listens on localhost only. Phone access is off until you set a password. It uses plain HTTP, so use it only on a network you trust or through a VPN such as Tailscale.
 

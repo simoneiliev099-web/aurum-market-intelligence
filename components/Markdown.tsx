@@ -38,6 +38,7 @@ export default function Markdown({ text }: { text: string }) {
     if (/^\s*[-*•]\s+/.test(l)) { list.push(l.replace(/^\s*[-*•]\s+/, "")); return; }
     if (/^\s*\d+\.\s+/.test(l)) { list.push(l.replace(/^\s*/, "")); return; }
     flush();
+    if (/^_.+_$/.test(l)) { out.push(<p key={idx}><em>{inline(l.slice(1, -1), `e${idx}`)}</em></p>); return; }
     if (!l.trim()) return;
     if (l.startsWith("### ")) out.push(<h3 key={idx}>{inline(l.slice(4), `h${idx}`)}</h3>);
     else if (l.startsWith("## ") || l.startsWith("# ")) out.push(<h2 key={idx}>{inline(l.replace(/^#+\s/, ""), `h${idx}`)}</h2>);

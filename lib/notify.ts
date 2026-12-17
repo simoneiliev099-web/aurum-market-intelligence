@@ -11,7 +11,7 @@ $x = New-Object Windows.Data.Xml.Dom.XmlDocument
 $x.LoadXml("<toast activationType='protocol' launch='$u'><visual><binding template='ToastGeneric'><text>$t</text><text>$b</text></binding></visual></toast>")
 $id = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe'
 $n = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id)
-# преди първото известие Windows връща празно, това не е отказ
+# empty before the first toast, which is not a refusal
 if ("$($n.Setting)" -like 'Disabled*') { exit 3 }
 $n.Show((New-Object Windows.UI.Notifications.ToastNotification $x))
 `;
@@ -44,7 +44,7 @@ export async function linkTelegram(code: string): Promise<string | null> {
   if (!d) return "Няма връзка с Telegram.";
   if (!d.ok) return "Telegram не приема този ключ. Провери го.";
   const hit = [...(d.result || [])].reverse().find((u: { message?: { text?: string; chat?: { type: string } } }) => u.message?.chat?.type === "private" && u.message.text?.trim() === code);
-  if (!hit) return `Още не виждам съобщението. Прати на бота точно ${code} и опитай пак.`;
+  if (!hit) return "Още не виждам съобщението. Прати на бота точно кода и опитай пак.";
   await saveChat(String(hit.message.chat.id));
   return null;
 }

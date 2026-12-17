@@ -262,7 +262,9 @@ button, input, select { font: inherit; color: inherit; }
 /* ---------- начинаещ / експерт ---------- */
 html:not(.expert) .expert-only { display: none !important; }
 html:not(.expert) .news-row { grid-template-columns: 1fr; }
-.mode { flex: none; flex-wrap: nowrap; }
+.mode, .lang { flex: none; flex-wrap: nowrap; }
+.switches { display: flex; gap: 8px; flex: none; }
+.lang button { padding: 7px 10px; }
 
 /* ---------- Днес ---------- */
 .today-hero { padding: 52px 0 34px; text-align: center; }
@@ -278,7 +280,7 @@ html:not(.expert) .news-row { grid-template-columns: 1fr; }
 .cards { align-items: start; }
 .span-2 { grid-column: span 2; }
 @media (max-width: 1080px) { .cards { grid-template-columns: 1fr; } .span-2 { grid-column: auto; } }
-@media (max-width: 720px) { .header-inner { flex-wrap: wrap; gap: 12px; padding: 12px 16px; } .header .search { width: 100%; order: 3; } .mode { margin-left: auto; } .nav { display: flex !important; order: 4; } }
+@media (max-width: 720px) { .header-inner { flex-wrap: wrap; gap: 12px; padding: 12px 16px; } .header .search { width: 100%; order: 3; } .switches { margin-left: auto; } .nav { display: flex !important; order: 4; } }
 .idea { padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
 .idea:last-child { border-bottom: 0; }
 .idea-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
@@ -313,5 +315,5 @@ details li, .plain li { margin: 4px 0; }
 ol.plain li { margin: 6px 0; }
 .logo-sub, .nav a { white-space: nowrap; }
 @media (max-width: 1500px) { .header-inner { gap: 16px; } .nav { gap: 2px; } .nav a { padding: 8px 10px; } }
-@media (max-width: 1180px) { .header-inner { flex-wrap: wrap; row-gap: 10px; } .header .search { order: 5; width: 100%; } .mode { margin-left: auto; } }
+@media (max-width: 1180px) { .header-inner { flex-wrap: wrap; row-gap: 10px; } .header .search { order: 5; width: 100%; } .switches { margin-left: auto; } }
 @media (max-width: 720px) { .logo-sub { display: none; } .nav { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 0; } .nav a { padding: 8px 4px; font-size: 13.5px; } }

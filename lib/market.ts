@@ -1,4 +1,5 @@
 import "server-only";
+import { en } from "./i18n/en";
 import { Candle } from "./indicators";
 import { AssetClass, guessClass, UNIVERSE } from "./universe";
 import { headlineSentiment } from "./sentiment";
@@ -125,7 +126,7 @@ export interface SearchHit {
 
 export async function searchSymbols(q: string): Promise<SearchHit[]> {
   const local = UNIVERSE.filter(
-    (u) => u.symbol.toLowerCase().includes(q.toLowerCase()) || u.name.toLowerCase().includes(q.toLowerCase()),
+    (u) => u.symbol.toLowerCase().includes(q.toLowerCase()) || [u.name, en[u.name] || ""].some((n) => n.toLowerCase().includes(q.toLowerCase())),
   ).map((u) => ({ symbol: u.symbol, name: u.name, cls: u.cls, exchange: "" }));
   try {
     const data = await cached(`search:${q}`, 60 * 60_000, () =>

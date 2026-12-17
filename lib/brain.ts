@@ -143,7 +143,7 @@ async function build(): Promise<Brain> {
       } catch { missing.push(u.symbol); }
     }
   }));
-  if (series.length < UNIVERSE.length * 0.6) throw new Error(`Yahoo върна само ${series.length} от ${UNIVERSE.length} актива`);
+  if (series.length < UNIVERSE.length * 0.6) throw new Error("Yahoo върна твърде малко активи");
   series.sort((a, b) => a.symbol.localeCompare(b.symbol)); // еднакъв ред = еднакъв резултат
   const vix = (await fetchYahooHistory("^VIX", "10y")).candles;
   const prep = prepare(series, vix), today = dayOf(Date.now() / 1000), bySym = new Map(series.map((s) => [s.symbol, s]));
@@ -201,7 +201,7 @@ function refresh(): Promise<Brain> {
   S.tried = Date.now();
   S.job = build()
     .then((b) => { S.brain = b; S.error = null; return b; })
-    .catch((e) => { S.error = (e as Error).message; console.error("[aurum] модел:", e); throw e; })
+    .catch((e) => { S.error = (e as Error).message; console.error("[aurum] model:", e); throw e; })
     .finally(() => { S.job = null; });
   return S.job;
 }
@@ -224,7 +224,7 @@ export function startLoop() {
   setTimeout(tick, 4000);
   setInterval(tick, 30 * 60_000);
   // Известия: стоп, цел, отчет, нов надежден сигнал
-  const watch = () => void checkAlerts(S.brain).catch((e) => console.error("[aurum] известия:", (e as Error).message));
+  const watch = () => void checkAlerts(S.brain).catch((e) => console.error("[aurum] alerts:", (e as Error).message));
   setTimeout(watch, 20_000);
   setInterval(watch, 5 * 60_000);
 }

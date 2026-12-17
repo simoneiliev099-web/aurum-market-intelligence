@@ -9,7 +9,7 @@ export async function getQuote(symbol: string): Promise<Quote> {
     const path = `/v8/finance/chart/${encodeURIComponent(symbol)}?range=5d&interval=5m&includePrePost=false`;
     const d = await getJson(`https://query1.finance.yahoo.com${path}`).catch(() => getJson(`https://query2.finance.yahoo.com${path}`));
     const r = d?.chart?.result?.[0], m = r?.meta;
-    if (!m || !(m.regularMarketPrice > 0)) throw new Error(`Няма цена за ${symbol}`);
+    if (!m || !(m.regularMarketPrice > 0)) throw new Error("Няма цена");
     // Лондон дава цените в пенсове
     const k = m.currency === "GBp" ? 0.01 : 1, q = r.indicators?.quote?.[0] || {};
     const bars = (r.timestamp || []).map((t: number, i: number) => ({ t: t * 1000, h: q.high?.[i] * k, l: q.low?.[i] * k })).filter((b: { h: number; l: number }) => b.h > 0 && b.l > 0);
