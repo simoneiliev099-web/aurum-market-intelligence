@@ -1,0 +1,27 @@
+{
+  "name": "aurum-market-intelligence",
+  "version": "4.0.0",
+  "description": "AI анализатор на пазарите: акции, крипто, Forex",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "node run.cjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node tests/strategy.cjs && node tests/journal.cjs && node tests/risk-alerts-door.cjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "lightweight-charts": "^5.4.0",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "5.9"
+  },
+  "private": true
+}
