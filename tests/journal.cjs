@@ -1,10 +1,10 @@
 // Runs the real lib/journal.ts with an in-memory store and invented prices.
 const fs=require('fs'),path=require('path'),root=path.join(__dirname,"..");const ts=require(path.join(root,'node_modules/typescript'));
 const js=ts.transpileModule(fs.readFileSync(path.join(root,'lib/journal.ts'),'utf8'),{compilerOptions:{module:'commonjs',target:'es2022'}}).outputText;
-let db=null;const m={exports:{}};new Function('require','exports','module',js)(n=>n==='./paper'?{updatePaper:async()=>{}}:n==='./store'?{readStore:async()=>db&&JSON.parse(JSON.stringify(db)),writeStore:async(_,v)=>{db=v}}:{COST:{stock:.001,crypto:.003}},m.exports,m);
+let db=null;const m={exports:{}};new Function('require','exports','module',js)(n=>n==='./paper'?{updatePaper:async()=>{}}:n==='./store'?{readStore:async()=>db&&JSON.parse(JSON.stringify(db)),writeStore:async(_,v)=>{db=v}}:{COST:{stock:.001,crypto:.003},LONG_HOLDS:[42,63,105,252,504]},m.exports,m);
 const J=m.exports,D=Math.floor(Date.now()/864e5),ok=(n,c,x='')=>console.log(c?'PASS':'FAIL',n,x);
 const bars=(from,to,o,c)=>{const r=[];for(let d=from;d<=to;d++)r.push({t:d*86400+50000,o:o(d),h:0,l:0,c:c(d),v:1});return r};
-const row=(s,diff)=>({symbol:s,name:s,cls:'stock',rank:.9,above200:true,m5:{diff,p:.6,reliable:false},m20:{diff:0,p:.5,reliable:false}});
+const row=(s,diff)=>({symbol:s,name:s,cls:'stock',rank:.9,above200:true,day1:{diff:0,p:.5,reliable:false},m5:{diff,p:.6,reliable:false},m20:{diff:0,p:.5,reliable:false}});
 (async()=>{const S=D-10;
  const px=bars(S-3,D,d=>d===S+1?100:200,d=>d===S+5?110:150), spy=bars(S-3,D,()=>100,d=>d===S+5?102:101);
  const b={day:S,at:S*864e5+1000,rows:[row('UP',.05),row('DOWN',-.05)]};
@@ -18,4 +18,11 @@ const row=(s,diff)=>({symbol:s,name:s,cls:'stock',rank:.9,above200:true,m5:{diff
  ok('20-day entry still open',db.filter(e=>e.horizon===20).every(e=>!e.closed));
  const before=JSON.stringify(u());await J.updateJournal(b2,new Map([['UP',bars(S-3,D,()=>1,()=>1)]]));ok('closed entries never change',JSON.stringify(u())===before);
  const s=(await J.getJournal()).summary.find(x=>x.kind==='test');ok('summary 1 right of 2',s.right===1&&s.closed===2);
+
+ // day trade: buy at the next open, sell at that day's close
+ db=null;const T=D-6,dp=bars(T-3,D,d=>d===T+1?100:90,d=>d===T+1?103:95),drow={...row('DAY',0),day1:{diff:.03,p:.55,reliable:false}};
+ const M2=d=>new Map([['DAY',upto(dp,d)]]);await J.updateJournal({day:T,at:T*864e5+1000,rows:[drow]},M2(T));
+ const de=()=>db.find(e=>e.symbol==='DAY'&&e.horizon===1);ok('day trade is recorded',!!de()&&de().kind==='test');
+ await J.updateJournal({day:T+1,at:(T+1)*864e5+1000,rows:[]},M2(T+3));ok('day trade: in at the open, out at the same close',de().closed&&de().entryDay===T+1&&de().exitDay===T+1&&Math.abs(de().ret-.029)<1e-9,JSON.stringify(de()));
+ ok('long-term picks are recorded for 2 months to 2 years',[42,63,105,252,504].every(h=>db.some(e=>e.horizon===h&&e.kind==='strength')));
 })();

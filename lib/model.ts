@@ -16,9 +16,16 @@ const WARM = 260;
 
 export interface Series { symbol: string; cls: AssetClass; candles: Candle[] }
 export interface Prepared {
-  symbol: string; cls: AssetClass; day: Int32Array; close: Float64Array;
+  symbol: string; cls: AssetClass; day: Int32Array; open: Float64Array; close: Float64Array;
   x: (Float64Array | null)[]; adx: Float64Array; weekly: Int8Array; vix: Float64Array; mom: Float64Array; rank: Float64Array;
 }
+
+/**
+ * Резултат след сигнала от ден i. H = 1 е сделка за деня: купува при отварянето на следващия ден и продава при затварянето му.
+ * По-дълги срокове: от затварянето в ден i до затварянето H дни по-късно.
+ */
+export const fwd = (o: { open: Float64Array; close: Float64Array }, i: number, H: number) =>
+  H === 1 ? o.close[i + 1] / o.open[i + 1] - 1 : o.close[i + H] / o.close[i] - 1;
 
 const clamp = (v: number, m = 4) => (Number.isFinite(v) ? Math.max(-m, Math.min(m, v)) : 0);
 export const dayOf = (t: number) => Math.floor(t / 86400);
@@ -87,7 +94,7 @@ export function prepare(all: Series[], vixCandles: Candle[]): Prepared[] {
         clamp(2 * Math.log(sd20[i] / v)), tv > 0 ? (2 * sv) / tv : 0, 0, vx, clamp(vx * z5), clamp((cl[i] / h252 - 1) / (v * 10)),
       );
     }
-    return { symbol: s.symbol, cls: s.cls, day, close: Float64Array.from(cl), x, adx: A.out, weekly, vix, mom, rank: new Float64Array(n).fill(0.5) };
+    return { symbol: s.symbol, cls: s.cls, day, open: Float64Array.from(c, (q) => q.o), close: Float64Array.from(cl), x, adx: A.out, weekly, vix, mom, rank: new Float64Array(n).fill(0.5) };
   });
   // Счупена цена не бива да разваля обучението на цялата група
   for (const o of out) o.x.forEach((v, i) => { if (v && !v.every(Number.isFinite)) o.x[i] = null; });
@@ -164,7 +171,8 @@ export async function learn(group: Prepared[], pr: Params, firstTestDay: number,
       const rows: Row[] = [];
       for (let i = WARM; i + H < o.close.length; i++) {
         if (o.day[i + H] >= cut) break;
-        if (o.x[i] && o.close[i + H] !== o.close[i]) rows.push({ x: o.x[i]!, y: o.close[i + H] > o.close[i] ? 1 : 0 });
+        const f = fwd(o, i, H);
+        if (o.x[i] && f !== 0 && Number.isFinite(f)) rows.push({ x: o.x[i]!, y: f > 0 ? 1 : 0 });
       }
       return rows;
     });

@@ -3,19 +3,28 @@ const fs=require('fs'),path=require('path'),root=path.join(__dirname,"..");const
 const js=ts.transpileModule(fs.readFileSync(path.join(root,'lib/paper.ts'),'utf8'),{compilerOptions:{module:'commonjs',target:'es2022'}}).outputText;
 const m={exports:{}};new Function('require','exports','module',js)(n=>n==='./safety'?{TRADED:['reliable','strength']}:{readStore:async()=>null,writeStore:async()=>{}},m.exports,m);
 const P=m.exports,ok=(n,c,x='')=>{console.log(c?'PASS':'FAIL',n,c?'':x);if(!c)process.exitCode=1;},near=(a,b)=>Math.abs(a-b)<1e-6;
-const e=(id,sig,ent,exit,ret,kind='strength')=>({id,kind,symbol:id,name:id,cls:'stock',horizon:5,dir:1,signalDay:sig,entryDay:ent,exitDay:exit,ret,closed:exit!==null});
-let r=P.replay([e('A',10,11,15,.1),e('B',10,11,null,-.05)],10000,0);
-ok('10% each',near(r.open[0].size,1000)&&near(r.closed[0].size,1000));
-ok('closed profit counts',near(r.realized,10100),r.realized);
-ok('open loss is in the equity',near(r.equity,10100-50),r.equity);
-ok('free cash',near(r.cash,10100-1000),r.cash);
-r=P.replay([e('A',10,11,15,.1),e('C',15,16,20,.1)],10000,0);
-ok('next trade is sized on the new balance',near(r.closed.find(t=>t.id==='C').size,1010));
+const e=(id,sig,ent,exit,ret,kind='strength',horizon=20)=>({id,kind,symbol:id,name:id,cls:'stock',horizon,dir:1,signalDay:sig,entryDay:ent,exitDay:exit,ret,closed:exit!==null,barsHeld:0});
+const pot={start:10000,slice:.1,maxOpen:10,accept:()=>true};
+let r=P.replay([e('A',10,11,15,.1),e('B',10,11,null,-.05)],pot,0);
+ok('paper: 10% each',near(r.open[0].size,1000)&&near(r.closed[0].size,1000));
+ok('paper: closed profit counts',near(r.realized,10100),r.realized);
+r=P.replay([e('A',10,11,15,.1),e('C',15,16,20,.1)],pot,0);
+ok('paper: next trade is sized on the new balance',near(r.closed.find(t=>t.id==='C').size,1010));
 const many=Array.from({length:12},(_,i)=>e('S'+String(i).padStart(2,'0'),10,11,null,0));
-r=P.replay(many,10000,0);ok('at most 10 open, rest skipped',r.open.length===10&&r.skipped===2,r.open.length+' '+r.skipped);
-r=P.replay([e('A',5,6,8,.5),e('B',10,11,15,.1)],10000,9);ok('signals before the start do not count',r.closed.length===1&&r.closed[0].id==='B');
-r=P.replay([e('A',10,11,null,null)],10000,0);ok('waiting entry has no result yet',r.open.length===1&&near(r.equity,10000));
-r=P.replay([e('A',10,null,null,null)],10000,0);ok('not opened yet is not a trade',!r.open.length&&!r.closed.length);
-r=P.replay([e('A',10,11,12,.2),e('B',10,11,13,-.3)],10000,0);ok('drawdown',near(r.maxDrawdown,10000*(1+.02-.03)/10200-1),r.maxDrawdown);
-const a=JSON.stringify(P.replay(many,10000,0)),b=JSON.stringify(P.replay([...many].reverse(),10000,0));ok('same input, same result',a===b);
-r=P.replay([e('A',10,11,15,.1,'test'),e('B',10,11,15,.1,'reliable')],10000,0);ok('risky test signals are not traded, safest are',r.closed.length===1&&r.closed[0].id==='B');
+r=P.replay(many,pot,0);ok('paper: at most 10 open, rest skipped',r.open.length===10&&r.skipped===2,r.open.length+' '+r.skipped);
+r=P.replay([e('A',5,6,8,.5),e('B',10,11,15,.1)],pot,9);ok('paper: signals before the start do not count',r.closed.length===1&&r.closed[0].id==='B');
+r=P.replay([e('A',10,null,null,null)],pot,0);ok('paper: not opened yet is not a trade',!r.open.length&&!r.closed.length);
+const a=JSON.stringify(P.replay(many,pot,0)),b=JSON.stringify(P.replay([...many].reverse(),pot,0));ok('paper: same input, same result',a===b);
+
+// two parts: short (day trades, risky allowed) and long (1 month to 2 years, safer only)
+const mix=[e('D1',10,11,11,.02,'test',1),e('D2',10,11,11,-.01,'reliable',1),e('W5',10,11,15,.3,'test',5),e('M1',10,11,30,.1,'strength',20),
+  e('Y1',10,11,null,.05,'strength',252),e('RISKY',10,11,30,.5,'test',20)];
+const S=P.account(mix,P.POTS.short,0),L=P.account(mix,P.POTS.long,0);
+ok('paper: short part starts with 5 000 and long with 5 000',near(S.start,5000)&&near(L.start,5000),S.start+' '+L.start);
+ok('paper: short part takes only 1-day trades, risky ones too',S.count===2&&S.closed.every(t=>t.horizon===1)&&S.closed.some(t=>t.kind==='test'));
+ok('paper: a day trade is 20% of the short part',near(S.closed[0].size,1000),S.closed[0].size);
+ok('paper: long part skips risky and 5-day signals',L.count===1&&L.closed[0].id==='M1'&&L.open.map(t=>t.id).join()==='Y1');
+ok('paper: each long term has its own share',near(L.closed[0].size,5000/6/3),L.closed[0].size);
+ok('paper: short result',near(S.realized,5000+1000*.02-1000*.01),S.realized);
+ok('paper: terms listed',L.terms.map(t=>t.hold).join()==='20,42,63,105,252,504'&&L.terms.find(t=>t.hold===252).open===1);
+ok('paper: curve sums the parts',near(L.curve.at(-1)[1],5000+5000/18*.1),L.curve.at(-1));

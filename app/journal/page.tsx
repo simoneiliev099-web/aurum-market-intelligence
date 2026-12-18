@@ -9,11 +9,17 @@ import { cls, fmtPct } from "@/lib/format";
 import type { Entry, Journal, Kind } from "@/lib/journal";
 import { CLASS_LABEL } from "@/lib/universe";
 import SafetyBadge from "@/components/SafetyBadge";
+import { holdName } from "@/lib/safety";
+
+/** Филтър по срок. */
+const TERMS = { all: "Всички срокове", day: "За деня", five: "5 дни", long: "1 месец и повече" } as const;
+type Term = keyof typeof TERMS;
+const inTerm = (h: number, t: Term) => t === "all" || (t === "day" ? h === 1 : t === "five" ? h === 5 : h >= 20);
 
 const KIND: Record<Kind, { t: string; s: string }> = {
   reliable: { t: "Надеждни сигнали", s: "Само с доказано предимство" },
   test: { t: "Тестови сигнали", s: "Наблюдаваме ги, не са за истински пари" },
-  strength: { t: "Най-силни акции", s: "5 нови на седмица, за 20 търговски дни" },
+  strength: { t: "Най-силни акции", s: "Нови всяка седмица за 1 месец и всеки месец за 2 месеца до 2 години" },
 };
 const day = (d: number | null, loc: string) => (d ? new Date(d * 864e5).toLocaleDateString(loc, { day: "numeric", month: "short" }) : "—");
 const pts = (v: number) => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1)}`;
@@ -41,10 +47,10 @@ export default function JournalPage() {
   const tr = useTr();
   const { brain } = useBrain();
   const [j, setJ] = useState<Journal | null>(null);
-  const [kind, setKind] = useState<Kind | "all">("all");
+  const [kind, setKind] = useState<Kind | "all">("all"), [term, setTerm] = useState<Term>("all");
   const at = brain?.at;
   useEffect(() => { fetch("/api/journal").then((r) => r.json()).then(setJ).catch(() => {}); }, [at]);
-  const list = (j?.entries || []).filter((e) => kind === "all" || e.kind === kind);
+  const list = (j?.entries || []).filter((e) => (kind === "all" || e.kind === kind) && inTerm(e.horizon, term));
 
   return (
     <main className="shell fade-in">
@@ -71,12 +77,13 @@ export default function JournalPage() {
         <div className="panel-title" style={{ flexWrap: "wrap" }}>
           <h2>{tr("Записани сигнали")}</h2>
           <div className="tabs">{(["all", "reliable", "test", "strength"] as const).map((k) => <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{k === "all" ? tr("Всички") : tr(KIND[k].t)}</button>)}</div>
+          <div className="tabs">{(Object.keys(TERMS) as Term[]).map((k) => <button key={k} className={term === k ? "on" : ""} onClick={() => setTerm(k)}>{tr(TERMS[k])}</button>)}</div>
         </div>
         <Curve list={list} />
         {!list.length ? <p className="muted">{tr("Тук още няма записи.")}</p> : (
           <div className="scroll" style={{ overflowX: "auto" }}>
             <table className="table">
-              <thead><tr><th>{tr("Дата")}</th><th>{tr("Актив")}</th><th>{tr("Очакване")}</th><th>{tr("Вид")}</th><th className="r">{tr("Дни")}</th><th className="r"><Tip k="costs">{tr("Резултат")}</Tip></th><th>{tr("Състояние")}</th></tr></thead>
+              <thead><tr><th>{tr("Дата")}</th><th>{tr("Актив")}</th><th>{tr("Очакване")}</th><th>{tr("Вид")}</th><th>{tr("Срок")}</th><th className="r">{tr("Дни")}</th><th className="r"><Tip k="costs">{tr("Резултат")}</Tip></th><th>{tr("Състояние")}</th></tr></thead>
               <tbody>
                 {list.slice(0, 300).map((e) => (
                   <tr key={e.id}>
@@ -84,6 +91,7 @@ export default function JournalPage() {
                     <td className="sym-cell"><Link href={`/asset/${encodeURIComponent(e.symbol)}`}><b>{tr(e.name)}</b></Link><span>{tr(CLASS_LABEL[e.cls])}</span></td>
                     <td className={e.dir > 0 ? "up" : "down"}>{e.dir > 0 ? tr("▲ нагоре") : tr("▼ надолу")}</td>
                     <td><SafetyBadge kind={e.kind} /> <span className="faint" style={{ fontSize: 12 }}>{tr(KIND[e.kind].t)}</span></td>
+                    <td>{tr(holdName(e.horizon))}</td>
                     <td className="r num">{e.barsHeld} / {e.horizon}</td>
                     <td className={`r num ${cls(e.ret)}`}>{e.ret === null ? "—" : fmtPct(e.ret)}</td>
                     <td>{e.closed ? (e.ret! > 0 ? tr("✓ позна") : tr("✗ сгреши")) : e.entryDay ? tr("тече") : tr("чака отваряне")}</td>
@@ -106,7 +114,7 @@ export default function JournalPage() {
                 <tbody>
                   {brain.quality.map((q) => (
                     <tr key={q.cls + q.horizon}>
-                      <td>{tr(CLASS_LABEL[q.cls])}</td><td>{q.horizon} {tr(" дни")}</td><td><Edge q={q.all} /></td><td><Edge q={q.strong} /></td>
+                      <td>{tr(CLASS_LABEL[q.cls])}</td><td>{tr(holdName(q.horizon))}</td><td><Edge q={q.all} /></td><td><Edge q={q.strong} /></td>
                       <td className="expert-only"><Edge q={q.filtered} /></td><td className="expert-only">{q.strong?.n ?? "—"}</td>
                       <td className="expert-only">{q.strong?.worst ? `${q.strong.worst}: ${pts(q.strong.worstEdge)}` : "—"}</td>
                       <td><span className={`badge tone-${q.proven ? "buy" : "neutral"}`}>{q.proven ? tr("Доказано в теста") : tr("Не е доказано")}</span></td>
