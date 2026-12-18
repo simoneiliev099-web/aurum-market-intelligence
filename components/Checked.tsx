@@ -40,7 +40,7 @@ export default function Checked() {
         <table className="table num">
           <thead><tr><th /><th className="r">{tr("Накрая")}</th><th className="r">{tr("Средно на сделка")}</th><th className="r">{tr("Най-голям спад")}</th><th className="r">{tr("Най-лош ден")}</th></tr></thead>
           <tbody>
-            {([["before", tr("Без защита")], ["after", tr("Със стоп и по-малки суми (сега)")], ["noCrypto", tr("Същото, но без криптовалути")]] as const).map(([k, name]) => <tr key={k}><td>{name}</td><td className="r">{d[k].end.toLocaleString(tr("bg-BG"))} €</td><td className={`r ${cls(d[k].net)}`}>{fmtPct(d[k].net, 2)}</td><td className="r down">{fmtPct(d[k].maxDrop, 0)}</td><td className="r down">{fmtPct(d[k].worstDay, 1)}</td></tr>)}
+            {([["before", tr("Без защита")], ["after", tr("Със стоп и по-малки суми")], ["noCrypto", tr("Същото, но без криптовалути (сега)")]] as const).map(([k, name]) => <tr key={k}><td>{name}</td><td className="r">{d[k].end.toLocaleString(tr("bg-BG"))} €</td><td className={`r ${cls(d[k].net)}`}>{fmtPct(d[k].net, 2)}</td><td className="r down">{fmtPct(d[k].maxDrop, 0)}</td><td className="r down">{fmtPct(d[k].worstDay, 1)}</td></tr>)}
           </tbody>
         </table>
       </div>

@@ -926,7 +926,7 @@ export const en: Record<string, string> = {
   "2 години": "2 years",
   " · стоп": " · stop",
   "Краткосрочна част: купува при отварянето на борсата и продава при затварянето ѝ същия ден. Не държи нищо през нощта. Всяка сделка е до 20% от частта, най-много 5 наведнъж.": "Short part: buys at the market open and sells at that day's close. Nothing is held overnight. Each trade is up to 20% of the part, at most 5 at a time.",
-  "Защита при сделките за деня: стоп на 1,5 пъти обичайния размах на актива за деня. Когато активът или целият пазар са нервни, сумата е по-малка, до 4 пъти. Суровините не се търгуват за деня, защото цената им при отварянето не е надеждна.": "Day-trade protection: a stop at 1.5 times the asset's usual daily range. When the asset or the whole market is nervous, the amount is smaller, down to a quarter. Commodities are not day-traded, because their opening price is unreliable.",
+  "Защита при сделките за деня: стоп на 1,5 пъти обичайния размах на актива за деня. Когато активът или целият пазар са нервни, сумата е по-малка, до 4 пъти. Суровините не се търгуват за деня, защото цената им при отварянето не е надеждна. Криптовалутите също, защото в теста там се губеше най-много.": "Day-trade protection: a stop at 1.5 times the asset's usual daily range. When the asset or the whole market is nervous, the amount is smaller, down to a quarter. Commodities are not day-traded, because their opening price is unreliable. Neither is crypto, because it lost the most in the test.",
   "Данни от SEC": "SEC data",
   "За отчетите на американските фирми и за покупките на техните шефове AURUM тегли безплатни данни от SEC, американския регулатор. SEC иска имейл за връзка при проблем. Той отива само към SEC, пази се само на този компютър и не се качва в GitHub.": "For US company earnings and for purchases by their executives, AURUM downloads free data from the SEC, the US regulator. The SEC asks for a contact email in case of problems. It goes only to the SEC, is kept only on this computer and is never uploaded to GitHub.",
   "Сега: ": "Now: ",
@@ -957,4 +957,6 @@ export const en: Record<string, string> = {
   "Със стоп и по-малки суми (сега)": "With a stop and smaller amounts (now)",
   "Същото, но без криптовалути": "The same, without crypto",
   "Защитата не прави сделките за деня печеливши. Тя само намалява загубите. Без предимство таксите изяждат сметката, особено при криптовалутите.": "The protection does not make day trades profitable. It only reduces the losses. Without an edge, costs eat the account, especially with crypto.",
+  "Със стоп и по-малки суми": "With a stop and smaller amounts",
+  "Същото, но без криптовалути (сега)": "The same, without crypto (now)",
 };

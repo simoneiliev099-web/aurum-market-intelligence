@@ -17,8 +17,8 @@ export const LONG_TERMS = [20, 42, 63, 105, 252, 504];
 /** Една „каса“: свои пари, дял на сделка, най-много отворени наведнъж и кои сигнали приема. */
 export interface Pot { key: string; start: number; slice: number; maxOpen: number; accept: (e: Entry) => boolean; scaled?: boolean }
 export const POTS: Record<"short" | "long", Pot[]> = {
-  // без суровини: Yahoo не дава надеждна цена при отварянето им. Сумата е по-малка, когато пазарът е нервен (lib/risk.ts).
-  short: [{ key: "1", start: START / 2, slice: 0.2, maxOpen: 5, scaled: true, accept: (e) => e.horizon === 1 && e.cls !== "commodity" }],
+  // без суровини: Yahoo не дава надеждна цена при отварянето им. Без крипто: в теста там таксите изядоха най-много. Сумата е по-малка, когато пазарът е нервен (lib/risk.ts).
+  short: [{ key: "1", start: START / 2, slice: 0.2, maxOpen: 5, scaled: true, accept: (e) => e.horizon === 1 && e.cls !== "commodity" && e.cls !== "crypto" }],
   long: LONG_TERMS.map((h) => ({ key: String(h), start: START / 2 / LONG_TERMS.length, slice: 1 / 3, maxOpen: 3, accept: (e: Entry) => e.horizon === h && TRADED.includes(e.kind) })),
 };
 
