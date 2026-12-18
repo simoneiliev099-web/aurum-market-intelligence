@@ -1,0 +1,20 @@
+// Runs the real lib/paper.ts on invented journal entries.
+const fs=require('fs'),path=require('path'),root=path.join(__dirname,"..");const ts=require(path.join(root,'node_modules/typescript'));
+const js=ts.transpileModule(fs.readFileSync(path.join(root,'lib/paper.ts'),'utf8'),{compilerOptions:{module:'commonjs',target:'es2022'}}).outputText;
+const m={exports:{}};new Function('require','exports','module',js)(()=>({readStore:async()=>null,writeStore:async()=>{}}),m.exports,m);
+const P=m.exports,ok=(n,c,x='')=>{console.log(c?'PASS':'FAIL',n,c?'':x);if(!c)process.exitCode=1;},near=(a,b)=>Math.abs(a-b)<1e-6;
+const e=(id,sig,ent,exit,ret,kind='test')=>({id,kind,symbol:id,name:id,cls:'stock',horizon:5,dir:1,signalDay:sig,entryDay:ent,exitDay:exit,ret,closed:exit!==null});
+let r=P.replay([e('A',10,11,15,.1),e('B',10,11,null,-.05)],10000,0);
+ok('10% each',near(r.open[0].size,1000)&&near(r.closed[0].size,1000));
+ok('closed profit counts',near(r.realized,10100),r.realized);
+ok('open loss is in the equity',near(r.equity,10100-50),r.equity);
+ok('free cash',near(r.cash,10100-1000),r.cash);
+r=P.replay([e('A',10,11,15,.1),e('C',15,16,20,.1)],10000,0);
+ok('next trade is sized on the new balance',near(r.closed.find(t=>t.id==='C').size,1010));
+const many=Array.from({length:12},(_,i)=>e('S'+String(i).padStart(2,'0'),10,11,null,0));
+r=P.replay(many,10000,0);ok('at most 10 open, rest skipped',r.open.length===10&&r.skipped===2,r.open.length+' '+r.skipped);
+r=P.replay([e('A',5,6,8,.5),e('B',10,11,15,.1)],10000,9);ok('signals before the start do not count',r.closed.length===1&&r.closed[0].id==='B');
+r=P.replay([e('A',10,11,null,null)],10000,0);ok('waiting entry has no result yet',r.open.length===1&&near(r.equity,10000));
+r=P.replay([e('A',10,null,null,null)],10000,0);ok('not opened yet is not a trade',!r.open.length&&!r.closed.length);
+r=P.replay([e('A',10,11,12,.2),e('B',10,11,13,-.3)],10000,0);ok('drawdown',near(r.maxDrawdown,10000*(1+.02-.03)/10200-1),r.maxDrawdown);
+const a=JSON.stringify(P.replay(many,10000,0)),b=JSON.stringify(P.replay([...many].reverse(),10000,0));ok('same input, same result',a===b);

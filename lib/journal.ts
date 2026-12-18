@@ -3,6 +3,7 @@ import { COST } from "./brain";
 import { Candle } from "./indicators";
 import { AssetClass } from "./universe";
 import { readStore, writeStore } from "./store";
+import { updatePaper } from "./paper";
 
 export type Kind = "reliable" | "test" | "strength";
 export interface Entry {
@@ -71,6 +72,7 @@ export async function updateJournal(b: Brain, candles: Map<string, Candle[]>) {
       .slice(0, 5)
       .forEach((r) => add(r, "strength", 20, 1, null));
   await writeStore("journal.json", list);
+  await updatePaper(list, spy);
 }
 
 export async function getJournal() {

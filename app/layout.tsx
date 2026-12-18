@@ -36,6 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Link href="/">{tr("Днес")}</Link>
               <Link href="/portfolio">{tr("Моите")}</Link>
               <Link href="/strategy">{tr("Стратегия")}</Link>
+              <Link href="/paper">{tr("Сметка")}</Link>
               <Link href="/journal">{tr("Дневник")}</Link>
               <Link href="/settings">{tr("Настройки")}</Link>
             </nav>

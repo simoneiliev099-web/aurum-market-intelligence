@@ -1,7 +1,7 @@
 // Runs the real lib/journal.ts with an in-memory store and invented prices.
 const fs=require('fs'),path=require('path'),root=path.join(__dirname,"..");const ts=require(path.join(root,'node_modules/typescript'));
 const js=ts.transpileModule(fs.readFileSync(path.join(root,'lib/journal.ts'),'utf8'),{compilerOptions:{module:'commonjs',target:'es2022'}}).outputText;
-let db=null;const m={exports:{}};new Function('require','exports','module',js)(n=>n==='./store'?{readStore:async()=>db&&JSON.parse(JSON.stringify(db)),writeStore:async(_,v)=>{db=v}}:{COST:{stock:.001,crypto:.003}},m.exports,m);
+let db=null;const m={exports:{}};new Function('require','exports','module',js)(n=>n==='./paper'?{updatePaper:async()=>{}}:n==='./store'?{readStore:async()=>db&&JSON.parse(JSON.stringify(db)),writeStore:async(_,v)=>{db=v}}:{COST:{stock:.001,crypto:.003}},m.exports,m);
 const J=m.exports,D=Math.floor(Date.now()/864e5),ok=(n,c,x='')=>console.log(c?'PASS':'FAIL',n,x);
 const bars=(from,to,o,c)=>{const r=[];for(let d=from;d<=to;d++)r.push({t:d*86400+50000,o:o(d),h:0,l:0,c:c(d),v:1});return r};
 const row=(s,diff)=>({symbol:s,name:s,cls:'stock',rank:.9,above200:true,m5:{diff,p:.6,reliable:false},m20:{diff:0,p:.5,reliable:false}});

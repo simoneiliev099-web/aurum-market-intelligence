@@ -49,6 +49,7 @@ Optional: install [Ollama](https://ollama.com) and run `ollama pull gemma3:4b` t
 - **Portfolio:** live profit and loss in EUR or USD, with concentration warnings
 - **Alerts:** Windows and Telegram messages for stops, targets, earnings and new reliable signals
 - **Signal journal:** predictions are stored before the outcome is known, then scored, mistakes included
+- **Paper account:** €10,000 of play money that trades every journal signal by itself (10% per trade, at most 10 open, costs included) and is compared with the S&P 500 over the same days
 - **Phone access:** optional, password protected, private networks only
 
 ![Asset page for Tesla with the position size calculator](docs/asset.jpg)
@@ -77,6 +78,7 @@ Next.js 16, React 19 and TypeScript. There is no database: your data stays in JS
 | Strategy backtest | `lib/strategyCore.ts`, `lib/strategy.ts` |
 | Position sizing and alert rules | `lib/sizing.ts`, `lib/alertRules.ts` |
 | Journal | `lib/journal.ts` |
+| Paper account | `lib/paper.ts` |
 | Languages | `lib/i18n/` |
 | Launcher and phone access | `run.cjs` |
 
