@@ -1,5 +1,5 @@
-import type { Brain, BrainRow, Horizon } from "./brain";
-import { COST } from "./brain";
+import type { AssetModel, Brain, BrainRow, Horizon } from "./brain";
+import { COST, LONG_HOLDS } from "./brain";
 import { Candle } from "./indicators";
 import { AssetClass } from "./universe";
 import { readStore, writeStore } from "./store";
@@ -7,7 +7,7 @@ import { updatePaper } from "./paper";
 
 export type Kind = "reliable" | "test" | "strength";
 export interface Entry {
-  id: string; at: number; kind: Kind; symbol: string; name: string; cls: AssetClass; horizon: Horizon; dir: 1 | -1; chance: number | null;
+  id: string; at: number; kind: Kind; symbol: string; name: string; cls: AssetClass; horizon: number; dir: 1 | -1; chance: number | null;
   signalDay: number; entryDay: number | null; entry: number | null; exitDay: number | null; last: number | null;
   ret: number | null; // след разходи
   bench: number | null; // S&P 500 за същото време
@@ -18,7 +18,8 @@ const day = (t: number) => Math.floor(t / 86400);
 const week = (d: number) => Math.floor((d + 3) / 7); // седмица от понеделник
 
 /**
- * Влизане на ПЪРВАТА цена след сигнала (отварянето на следващия ден), излизане след 5 или 20 дни търговия.
+ * Влизане на ПЪРВАТА цена след сигнала (отварянето на следващия ден), излизане след толкова дни търговия, колкото е срокът.
+ * Срок 1 ден: излиза при затварянето на същия ден, без да държи през нощта.
  * Записите не се изтриват и посоката им не се променя, когато сигналът е сгрешил.
  */
 function check(e: Entry, c: Candle[] | undefined, spy: Candle[] | undefined) {
@@ -46,7 +47,7 @@ export async function updateJournal(b: Brain, candles: Map<string, Candle[]>) {
   const spy = candles.get("SPY");
   for (const e of list) check(e, candles.get(e.symbol), spy);
 
-  const add = (r: BrainRow, kind: Kind, horizon: Horizon, dir: 1 | -1, chance: number | null) => {
+  const add = (r: BrainRow, kind: Kind, horizon: number, dir: 1 | -1, chance: number | null) => {
     if (list.some((e) => !e.closed && e.symbol === r.symbol && e.horizon === horizon && e.kind === kind)) return;
     list.push({
       id: `${b.day}-${r.symbol}-${horizon}-${kind}`, at: b.at, kind, symbol: r.symbol, name: r.name, cls: r.cls, horizon, dir, chance,
@@ -55,12 +56,12 @@ export async function updateJournal(b: Brain, candles: Map<string, Candle[]>) {
   };
 
   const today = (e: Entry) => day(e.at / 1000) === b.day;
-  for (const H of [5, 20] as Horizon[]) {
-    const m = (r: BrainRow) => (H === 5 ? r.m5 : r.m20);
+  for (const H of [1, 5, 20] as Horizon[]) {
+    const m = (r: BrainRow): AssetModel => (H === 1 ? r.day1 : H === 5 ? r.m5 : r.m20), min = H === 1 ? 0.01 : 0.02;
     for (const r of b.rows.filter((x) => m(x).reliable)) add(r, "reliable", H, m(r).diff > 0 ? 1 : -1, m(r).p);
     if (list.some((e) => today(e) && e.horizon === H && e.kind === "test")) continue; // тестовите: веднъж на ден
     b.rows
-      .filter((x) => !m(x).reliable && Math.abs(m(x).diff) >= 0.02)
+      .filter((x) => !m(x).reliable && Math.abs(m(x).diff) >= min)
       .sort((x, y) => Math.abs(m(y).diff) - Math.abs(m(x).diff))
       .slice(0, 5)
       .forEach((r) => add(r, "test", H, m(r).diff > 0 ? 1 : -1, m(r).p));
@@ -71,6 +72,12 @@ export async function updateJournal(b: Brain, candles: Map<string, Candle[]>) {
       .sort((x, y) => y.rank - x.rank)
       .slice(0, 5)
       .forEach((r) => add(r, "strength", 20, 1, null));
+  // Дългосрочни: веднъж месечно трите най-силни акции над 200-дневната средна, за всеки срок
+  const month = (d: number) => new Date(d * 864e5).toISOString().slice(0, 7);
+  if (!list.some((e) => e.kind === "strength" && e.horizon > 20 && month(day(e.at / 1000)) === month(b.day))) {
+    const top = b.rows.filter((x) => x.cls === "stock" && x.above200).sort((x, y) => y.rank - x.rank).slice(0, 3);
+    for (const H of LONG_HOLDS) top.forEach((r) => add(r, "strength", H, 1, null));
+  }
   await writeStore("journal.json", list);
   await updatePaper(list, spy);
 }

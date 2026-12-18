@@ -1,27 +1,31 @@
 import { AssetClass, CLASS_LABEL, UNIVERSE } from "./universe";
 import { Candle } from "./indicators";
 import { fetchYahooHistory } from "./market";
-import { dayOf, FEATURES, learn, Learned, Params, predict, prepare, Prepared, regimeOk, Series } from "./model";
+import { dayOf, FEATURES, fwd, learn, Learned, Params, predict, prepare, Prepared, regimeOk, Series } from "./model";
 import { readStore, writeStore } from "./store";
 import { updateJournal } from "./journal";
 import { earningsDate } from "./extras";
 import { checkAlerts } from "./alerts";
 
-export type Horizon = 5 | 20;
-const HORIZONS: Horizon[] = [5, 20];
+/** Срокове на модела в търговски дни. 1 = сделка за деня. */
+export type Horizon = 1 | 5 | 20;
+const HORIZONS: Horizon[] = [1, 5, 20];
+/** Дългосрочни срокове: 2, 3, 5 месеца, 1 и 2 години. 1 месец е 20-дневният модел. Тук няма обучение, само сила спрямо останалите. */
+export const LONG_HOLDS = [42, 63, 105, 252, 504] as const;
 /** Колко трябва шансът да се различава от обичайното, за да е „силен“ сигнал. */
 const STRONG = 0.04;
-const VERSION = 3;
+const VERSION = 4;
 const FIRST_TEST = dayOf(Date.parse("2019-06-01") / 1000);
 /** Груба цена на една сделка (спред + комисиона), отиване и връщане. Без лихви (swap). */
 export const COST: Record<AssetClass, number> = { stock: 0.001, crypto: 0.003, forex: 0.0003, commodity: 0.0008, index: 0.0005 };
 /** [обща, собствена] сила на ограничението. Избрани само върху 2020–2024 г., после проверени веднъж върху 2024–2026 г. */
+// При 1 ден не е настройвано нищо: взета е най-силната стойност от таблицата, за да не нагаждаме към теста.
 const PARAMS: Record<AssetClass, Record<Horizon, [number, number]>> = {
-  stock: { 5: [3000, 3000], 20: [3000, 3000] },
-  crypto: { 5: [30, 300], 20: [3000, 3000] },
-  forex: { 5: [300, 1000], 20: [300, 1000] },
-  commodity: { 5: [300, 1000], 20: [3000, 3000] },
-  index: { 5: [300, 1000], 20: [300, 1000] },
+  stock: { 1: [3000, 3000], 5: [3000, 3000], 20: [3000, 3000] },
+  crypto: { 1: [3000, 3000], 5: [30, 300], 20: [3000, 3000] },
+  forex: { 1: [3000, 3000], 5: [300, 1000], 20: [300, 1000] },
+  commodity: { 1: [3000, 3000], 5: [300, 1000], 20: [3000, 3000] },
+  index: { 1: [3000, 3000], 5: [300, 1000], 20: [300, 1000] },
 };
 
 export interface Quality {
@@ -29,6 +33,8 @@ export interface Quality {
   net: number; pf: number; worst: string | null; worstEdge: number;
 }
 export interface ClassQuality { cls: AssetClass; horizon: Horizon; strong: Quality | null; all: Quality | null; filtered: Quality | null; proven: boolean }
+/** Най-силните акции над 200-дневната средна, задържани H дни, спрямо всички акции. Само днешните фирми, затова е завишено. */
+export interface LongQuality { hold: number; starts: number; top: number; avg: number; better: number }
 export interface StrengthQuality { cls: AssetClass; months: number; top: number; avg: number; bottom: number; t: number; better: number; supported: boolean }
 export interface AssetModel {
   p: number; base: number; diff: number; strong: boolean; reliable: boolean; n: number;
@@ -38,11 +44,11 @@ export interface AssetModel {
 export interface BrainRow {
   symbol: string; name: string; cls: AssetClass; currency: string; price: number; d1: number; m1: number; y1: number;
   rank: number; momentum: number; above200: boolean; adx: number; trend: boolean; calm: boolean; weekly: number;
-  earnings: string | null; m5: AssetModel; m20: AssetModel;
+  earnings: string | null; day1: AssetModel; m5: AssetModel; m20: AssetModel;
 }
 export interface Brain {
   version: number; at: number; day: number; vix: number; rows: BrainRow[]; quality: ClassQuality[];
-  strength: StrengthQuality[]; missing: string[]; shortHistory: string[];
+  strength: StrengthQuality[]; long: LongQuality[]; missing: string[]; shortHistory: string[];
 }
 
 interface Pick { o: Prepared; r: Learned }
@@ -53,7 +59,7 @@ function measure(g: Pick[], H: number, min: number, filter: boolean): Quality | 
   for (const { o, r } of g) {
     const P = r.preds.filter((p) => p.i + H < o.close.length);
     if (P.length < 60) continue;
-    const f = (i: number) => o.close[i + H] / o.close[i] - 1;
+    const f = (i: number) => fwd(o, i, H);
     const up = P.filter((p) => f(p.i) > 0).length / P.length;
     for (const p of P) {
       const d = p.p - p.base, s = Math.sign(d);
@@ -87,7 +93,7 @@ function assetModel({ o, r }: Pick, H: number, proven: boolean): AssetModel {
   const P = r.preds.filter((q) => q.i + H < o.close.length && q.p !== q.base);
   let acc: number | null = null, exp: number | null = null, lo: number | null = null, hi: number | null = null, pf: number | null = null;
   if (P.length >= 250) {
-    const f = (i: number) => o.close[i + H] / o.close[i] - 1, up = P.filter((q) => f(q.i) > 0).length / P.length;
+    const f = (i: number) => fwd(o, i, H), up = P.filter((q) => f(q.i) > 0).length / P.length;
     let h = 0, e = 0, a = 0, b = 0;
     for (const q of P) {
       const s = Math.sign(q.p - q.base), x = s * f(q.i), net = x - COST[o.cls];
@@ -129,6 +135,26 @@ function strengthQuality(g: Prepared[], cls: AssetClass): StrengthQuality | null
   return { cls, months: T.length, top: av(T), avg: av(A), bottom: av(B), t, better: df.filter((v) => v > 0).length / df.length, supported: false };
 }
 
+function longQuality(g: Prepared[], hold: number): LongQuality | null {
+  const maps = g.map((o) => new Map(Array.from(o.day, (d, i) => [d, i] as [number, number])));
+  const ref = maps.reduce((a, b) => (b.size > a.size ? b : a)), T: number[] = [], A: number[] = [];
+  const av = (z: number[]) => z.reduce((p, q) => p + q, 0) / z.length;
+  [...ref.keys()].filter((_, i) => i % 21 === 0).forEach((d) => {
+    const x: [number, number, boolean][] = [];
+    g.forEach((o, k) => {
+      const i = maps[k].get(d);
+      if (i === undefined || !o.x[i] || i + hold >= o.close.length) return;
+      let s = 0; for (let j = i - 199; j <= i; j++) s += o.close[j];
+      x.push([o.rank[i], o.close[i + hold] / o.close[i] - 1, o.close[i] > s / 200]);
+    });
+    const top = x.filter((z) => z[2]).sort((a, b) => b[0] - a[0]).slice(0, 5);
+    if (x.length < 20 || top.length < 5) return;
+    T.push(av(top.map((z) => z[1]))); A.push(av(x.map((z) => z[1])));
+  });
+  if (T.length < 12) return null;
+  return { hold, starts: T.length, top: av(T), avg: av(A), better: T.filter((v, i) => v > A[i]).length / T.length };
+}
+
 const breathe = () => new Promise<void>((r) => setTimeout(r, 15));
 
 async function build(): Promise<Brain> {
@@ -147,7 +173,8 @@ async function build(): Promise<Brain> {
   series.sort((a, b) => a.symbol.localeCompare(b.symbol)); // еднакъв ред = еднакъв резултат
   const vix = (await fetchYahooHistory("^VIX", "10y")).candles;
   const prep = prepare(series, vix), today = dayOf(Date.now() / 1000), bySym = new Map(series.map((s) => [s.symbol, s]));
-  const quality: ClassQuality[] = [], strength: StrengthQuality[] = [], rows: BrainRow[] = [];
+  const quality: ClassQuality[] = [], strength: StrengthQuality[] = [], rows: BrainRow[] = [], stocks = prep.filter((o) => o.cls === "stock");
+  const long = [20, ...LONG_HOLDS].map((h) => longQuality(stocks, h)).filter((q): q is LongQuality => !!q);
   for (const cls of Object.keys(CLASS_LABEL) as AssetClass[]) {
     const g = prep.filter((o) => o.cls === cls);
     if (!g.length) continue;
@@ -171,18 +198,18 @@ async function build(): Promise<Brain> {
         symbol: o.symbol, name: src.name, cls, currency: src.currency, price: c[n - 1].c, d1: at(1), m1: at(crypto ? 30 : 21), y1: at(crypto ? 365 : 252),
         rank: o.rank[l], momentum: Number.isFinite(o.mom[l]) ? Math.exp(o.mom[l]) - 1 : 0,
         above200: c[n - 1].c > c.slice(-200).reduce((a, x) => a + x.c, 0) / Math.min(200, n),
-        adx: o.adx[l], trend: q.trend, calm: q.calm, weekly: o.weekly[l], earnings: null, m5: models[5][i], m20: models[20][i],
+        adx: o.adx[l], trend: q.trend, calm: q.calm, weekly: o.weekly[l], earnings: null, day1: models[1][i], m5: models[5][i], m20: models[20][i],
       });
     });
   }
   // Преди отчет не даваме краткосрочен сигнал за акция
-  for (const r of rows.filter((x) => x.cls === "stock" && (x.m5.strong || x.rank >= 0.94))) {
+  for (const r of rows.filter((x) => x.cls === "stock" && (x.m5.strong || x.day1.strong || x.rank >= 0.94))) {
     r.earnings = await earningsDate(r.symbol).catch(() => null);
-    if (r.earnings && (Date.parse(r.earnings) - Date.now()) / 864e5 < 7) r.m5.reliable = false;
+    if (r.earnings && (Date.parse(r.earnings) - Date.now()) / 864e5 < 7) r.m5.reliable = r.day1.reliable = false;
   }
   const ready = new Set(prep.map((o) => o.symbol));
   const brain: Brain = {
-    version: VERSION, at: Date.now(), day: today, vix: vix[vix.length - 1].c, rows, quality, strength, missing,
+    version: VERSION, at: Date.now(), day: today, vix: vix[vix.length - 1].c, rows, quality, strength, long, missing,
     shortHistory: series.filter((s) => !ready.has(s.symbol)).map((s) => s.symbol),
   };
   await writeStore("brain.json", brain);

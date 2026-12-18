@@ -13,5 +13,9 @@ export const SAFETY: Record<Safety, { label: string; tone: string; why: string }
   safer: { label: "По-сигурно", tone: "neutral", why: "Силни акции във възходящ тренд, само покупки. Не е доказано, но е по-спокойно." },
   risky: { label: "Рисково", tone: "sell", why: "Тестов сигнал без доказано предимство. Само за наблюдение." },
 };
-/** Виртуалната сметка влиза само в тези. */
+/** Дългосрочната сметка влиза само в тези. Краткосрочната (за деня) влиза и в рисковите. */
 export const TRADED: Kind[] = ["reliable", "strength"];
+
+/** Срок в търговски дни → име. */
+export const HOLD: Record<number, string> = { 1: "За деня", 5: "5 дни", 20: "1 месец", 42: "2 месеца", 63: "3 месеца", 105: "5 месеца", 252: "1 година", 504: "2 години" };
+export const holdName = (h: number) => HOLD[h] ?? String(h);
