@@ -8,6 +8,7 @@ import type { Quality } from "@/lib/brain";
 import { cls, fmtPct } from "@/lib/format";
 import type { Entry, Journal, Kind } from "@/lib/journal";
 import { CLASS_LABEL } from "@/lib/universe";
+import SafetyBadge from "@/components/SafetyBadge";
 
 const KIND: Record<Kind, { t: string; s: string }> = {
   reliable: { t: "Надеждни сигнали", s: "Само с доказано предимство" },
@@ -82,7 +83,7 @@ export default function JournalPage() {
                     <td className="num">{day(e.signalDay, tr("bg-BG"))}</td>
                     <td className="sym-cell"><Link href={`/asset/${encodeURIComponent(e.symbol)}`}><b>{tr(e.name)}</b></Link><span>{tr(CLASS_LABEL[e.cls])}</span></td>
                     <td className={e.dir > 0 ? "up" : "down"}>{e.dir > 0 ? tr("▲ нагоре") : tr("▼ надолу")}</td>
-                    <td>{tr(KIND[e.kind].t)}</td>
+                    <td><SafetyBadge kind={e.kind} /> <span className="faint" style={{ fontSize: 12 }}>{tr(KIND[e.kind].t)}</span></td>
                     <td className="r num">{e.barsHeld} / {e.horizon}</td>
                     <td className={`r num ${cls(e.ret)}`}>{e.ret === null ? "—" : fmtPct(e.ret)}</td>
                     <td>{e.closed ? (e.ret! > 0 ? tr("✓ позна") : tr("✗ сгреши")) : e.entryDay ? tr("тече") : tr("чака отваряне")}</td>

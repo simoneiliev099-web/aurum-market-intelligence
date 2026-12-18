@@ -8,6 +8,8 @@ import { cls, fmtPct } from "@/lib/format";
 import type { Kind } from "@/lib/journal";
 import type { Paper, Trade } from "@/lib/paper";
 import { CLASS_LABEL } from "@/lib/universe";
+import { SAFETY, SAFETY_OF } from "@/lib/safety";
+import SafetyBadge from "@/components/SafetyBadge";
 
 const KIND: Record<Kind, string> = { reliable: "Надеждни сигнали", test: "Тестови сигнали", strength: "Най-силни акции" };
 const day = (d: number | null, loc: string) => (d ? new Date(d * 864e5).toLocaleDateString(loc, { day: "numeric", month: "short" }) : "—");
@@ -44,12 +46,12 @@ function Rows({ list, open }: { list: Trade[]; open: boolean }) {
   return (
     <div className="scroll" style={{ overflowX: "auto" }}>
       <table className="table num">
-        <thead><tr><th>{tr("Актив")}</th><th>{tr("Посока")}</th><th>{tr("Вид")}</th><th className="r">{tr("Вход")}</th><th className="r">{open ? tr("Дни") : tr("Изход")}</th><th className="r">{tr("Сума")}</th><th className="r">{tr("Резултат")}</th></tr></thead>
+        <thead><tr><th>{tr("Актив")}</th><th>{tr("Посока")}</th><th>{tr("Сигурност")}</th><th className="r">{tr("Вход")}</th><th className="r">{open ? tr("Дни") : tr("Изход")}</th><th className="r">{tr("Сума")}</th><th className="r">{tr("Резултат")}</th></tr></thead>
         <tbody>{list.map((t) => (
           <tr key={t.id}>
             <td className="sym-cell"><Link href={`/asset/${encodeURIComponent(t.symbol)}`}><b>{tr(t.name)}</b></Link><span>{tr(CLASS_LABEL[t.cls])}</span></td>
             <td className={t.dir > 0 ? "up" : "down"}>{t.dir > 0 ? tr("▲ купува") : tr("▼ залог на спад")}</td>
-            <td>{tr(KIND[t.kind])}</td>
+            <td><SafetyBadge kind={t.kind} /></td>
             <td className="r">{day(t.openDay, loc)}</td>
             <td className="r">{open ? `${t.held} / ${t.horizon}` : day(t.closeDay, loc)}</td>
             <td className="r">{eur(t.size)}</td>
@@ -79,7 +81,7 @@ export default function PaperPage() {
       <section className="today-hero" style={{ textAlign: "left", paddingBottom: 20 }}>
         <div className="eyebrow">{tr("Без истински пари")}</div>
         <h1>{tr("Виртуална ")}<span className="gold-text">{tr("сметка")}</span></h1>
-        <p className="muted" style={{ maxWidth: 680 }}>{tr("AURUM получи 10 000 € фалшиви пари и сам купува и продава по всеки сигнал от дневника. Така виждаш дали би печелил, без да рискуваш нищо. Търгува само докато приложението е пуснато.")}</p>
+        <p className="muted" style={{ maxWidth: 680 }}>{tr("AURUM получи 10 000 € фалшиви пари и сам купува и продава по най-сигурните и по-сигурните сигнали от дневника. Така виждаш дали би печелил, без да рискуваш нищо. Търгува само докато приложението е пуснато.")}</p>
       </section>
 
       {failed && <div className="warn-box" style={{ marginBottom: 20 }}>{tr("Не успях да заредя данните. Ще опитам пак след минута.")}</div>}
@@ -98,8 +100,8 @@ export default function PaperPage() {
         <section className="panel panel-pad" style={{ marginBottom: 28 }}>
           <div className="panel-title"><h2>{tr("Как върви")}</h2><span className="hint">{tr("Пари в сделки: ")}{eur(p.invested)}{tr(" · Свободни: ")}{eur(p.cash)}</span></div>
           <Curve p={p} />
-          <div className="grid g-3" style={{ marginTop: 16 }}>
-            {p.kinds.map((k) => <div key={k.kind}><div className="stat-label">{tr(KIND[k.kind])}</div><div className={`num ${cls(k.pl)}`}>{k.closed ? <>{signed(k.pl)} <span className="faint">{tr`(${k.wins} от ${k.closed} на печалба)`}</span></> : <span className="faint">{tr("още няма")}</span>}</div></div>)}
+          <div className="grid g-2" style={{ marginTop: 16 }}>
+            {p.kinds.map((k) => <div key={k.kind}><div className="stat-label"><SafetyBadge kind={k.kind} /> {tr(KIND[k.kind])}</div><div className={`num ${cls(k.pl)}`}>{k.closed ? <>{signed(k.pl)} <span className="faint">{tr`(${k.wins} от ${k.closed} на печалба)`}</span></> : <span className="faint">{tr("още няма")}</span>}</div></div>)}
           </div>
           <p className="faint expert-only" style={{ fontSize: 13 }}>{tr("Най-голям спад от връх: ")}{fmtPct(p.maxDrawdown, 1)}{p.skipped ? tr`. Пропуснати сигнали (нямаше свободни пари): ${p.skipped}` : ""}</p>
         </section>
@@ -116,10 +118,15 @@ export default function PaperPage() {
 
       <section className="panel panel-pad">
         <div className="panel-title"><h2>{tr("Правилата")}</h2></div>
+        <div className="grid g-3" style={{ marginBottom: 16 }}>
+          {(["reliable", "strength", "test"] as Kind[]).map((k) => <div key={k}><SafetyBadge kind={k} /><p className="faint" style={{ fontSize: 13, margin: "8px 0 0" }}>{tr(SAFETY[SAFETY_OF[k]].why)}</p></div>)}
+        </div>
         <ul className="plain">
-          <li>{tr("Всеки нов сигнал от дневника получава 10% от сметката. Най-много 10 сделки наведнъж. Ако няма свободни пари, сигналът се пропуска.")}</li>
+          <li>{tr("Влиза само в сигнали с етикет „Най-сигурно“ и „По-сигурно“. Рисковите тестови сигнали само се записват в дневника.")}</li>
+          <li>{tr("Всеки такъв сигнал получава 10% от сметката. Най-много 10 сделки наведнъж. Ако няма свободни пари, сигналът се пропуска.")}</li>
           <li>{tr("Купува на цената при отварянето на следващия ден и продава след 5 или 20 дни търговия, точно като в дневника. Без стоп и без цел.")}</li>
           <li>{tr("Таксите и спредът са извадени. Валутните курсове не са: всяка сделка се брои в процент, все едно е в евро.")}</li>
+          <li>{tr("Нищо на пазара не е напълно сигурно. „Най-сигурно“ значи само „най-добре проверено досега“.")}</li>
           <li>{tr("Резултатът се смята от дневника, затова не може да се промени след това. Мисли за това като за тест, а не като за обещание.")}</li>
         </ul>
         {msg && <p className="muted" role="status">{msg}</p>}

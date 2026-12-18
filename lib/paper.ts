@@ -3,11 +3,13 @@ import type { Candle } from "./indicators";
 import type { AssetClass } from "./universe";
 import type { Horizon } from "./brain";
 import { readStore, writeStore } from "./store";
+import { TRADED } from "./safety";
 
 /**
  * Виртуална сметка: 10 000 € фалшиви пари, които следват сигналите от дневника.
  * Не тегли нищо само: изчислява се от записите в дневника, затова няма как да „поправи“ миналото.
- * Правила: всеки нов сигнал получава 10% от сметката (по приключените сделки), най-много 10 наведнъж.
+ * Влиза само в най-сигурните и по-сигурните сигнали (lib/safety.ts), не и в рисковите тестови.
+ * Правила: всеки такъв сигнал получава 10% от сметката (по приключените сделки), най-много 10 наведнъж.
  * Влиза на отварянето на следващия ден и излиза след 5 или 20 дни, точно като в дневника. Разходите са вътре.
  */
 export const START = 10_000;
@@ -27,7 +29,7 @@ const day = (t: number) => Math.floor(t / 86400);
 export function replay(entries: Entry[], start: number, startDay: number) {
   const ev: { d: number; o: 0 | 1; e: Entry }[] = [];
   for (const e of entries) {
-    if (e.signalDay < startDay || e.entryDay === null) continue;
+    if (e.signalDay < startDay || e.entryDay === null || !TRADED.includes(e.kind)) continue;
     ev.push({ d: e.entryDay, o: 0, e });
     if (e.closed && e.exitDay !== null) ev.push({ d: e.exitDay, o: 1, e });
   }
@@ -58,7 +60,7 @@ export function replay(entries: Entry[], start: number, startDay: number) {
   const unreal = open.reduce((a, t) => a + (t.pl ?? 0), 0), equity = realized + unreal;
   let peak = start, dd = 0;
   for (const [, v] of curve) { peak = Math.max(peak, v); dd = Math.min(dd, v / peak - 1); }
-  const kinds = (["reliable", "test", "strength"] as Kind[]).map((kind) => {
+  const kinds = TRADED.map((kind) => {
     const c = closed.filter((t) => t.kind === kind);
     return { kind, closed: c.length, wins: c.filter((t) => t.pl! > 0).length, pl: c.reduce((a, t) => a + t.pl!, 0) };
   });
