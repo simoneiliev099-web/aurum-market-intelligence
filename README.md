@@ -8,7 +8,7 @@ AURUM follows 245 stocks, currencies, cryptocurrencies, commodities and indices.
 
 It runs on your own PC and needs no account, API key or subscription. The interface is in English and Bulgarian: press **EN** or **BG** at the top right.
 
-![Front page: no reliable signals today, strongest and weakest stocks](docs/today.jpg)
+![A short tour: front page, Tesla, paper account and signal journal](docs/demo.gif)
 
 ## A 34% strategy that really makes 9%
 
