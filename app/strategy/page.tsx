@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import EquityChart from "@/components/EquityChart";
 import Tip from "@/components/Tip";
+import Checked from "@/components/Checked";
 import { cls, fmtPct } from "@/lib/format";
 import type { Line, Strategy } from "@/lib/strategy";
 
@@ -72,6 +73,7 @@ export default function StrategyPage() {
             {s.now.list.map((a, i) => <div className="idea idea-top" key={a.symbol}><Link href={`/asset/${a.symbol}`}><span className="faint">{i + 1}.</span> <b>{tr(a.name)}</b></Link><span className="num up">{fmtPct(a.momentum, 0)}</span></div>)}
           </div>
         </section>
+        <Checked />
         <section className="panel panel-pad">
           <div className="panel-title"><h2>{tr("Какво още липсва")}</h2></div>
           <ul className="plain">

@@ -28,3 +28,6 @@ ok('paper: each long term has its own share',near(L.closed[0].size,5000/6/3),L.c
 ok('paper: short result',near(S.realized,5000+1000*.02-1000*.01),S.realized);
 ok('paper: terms listed',L.terms.map(t=>t.hold).join()==='20,42,63,105,252,504'&&L.terms.find(t=>t.hold===252).open===1);
 ok('paper: curve sums the parts',near(L.curve.at(-1)[1],5000+5000/18*.1),L.curve.at(-1));
+const sc=[{...e('N1',10,11,11,.01,'test',1),size:.5},{...e('GOLD',10,11,11,.01,'test',1),cls:'commodity'}];const SC=P.account(sc,P.POTS.short,0);
+ok('paper: day trades are smaller when the market is nervous',near(SC.closed[0].size,500),SC.closed[0]&&SC.closed[0].size);
+ok('paper: no commodities in day trades',SC.count===1&&SC.closed[0].id==='N1');

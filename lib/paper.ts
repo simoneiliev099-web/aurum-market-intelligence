@@ -15,16 +15,17 @@ const FILE = "paper.json";
 export const LONG_TERMS = [20, 42, 63, 105, 252, 504];
 
 /** Една „каса“: свои пари, дял на сделка, най-много отворени наведнъж и кои сигнали приема. */
-export interface Pot { key: string; start: number; slice: number; maxOpen: number; accept: (e: Entry) => boolean }
+export interface Pot { key: string; start: number; slice: number; maxOpen: number; accept: (e: Entry) => boolean; scaled?: boolean }
 export const POTS: Record<"short" | "long", Pot[]> = {
-  short: [{ key: "1", start: START / 2, slice: 0.2, maxOpen: 5, accept: (e) => e.horizon === 1 }],
+  // без суровини: Yahoo не дава надеждна цена при отварянето им. Сумата е по-малка, когато пазарът е нервен (lib/risk.ts).
+  short: [{ key: "1", start: START / 2, slice: 0.2, maxOpen: 5, scaled: true, accept: (e) => e.horizon === 1 && e.cls !== "commodity" }],
   long: LONG_TERMS.map((h) => ({ key: String(h), start: START / 2 / LONG_TERMS.length, slice: 1 / 3, maxOpen: 3, accept: (e: Entry) => e.horizon === h && TRADED.includes(e.kind) })),
 };
 
 export interface PaperState { start: number; startDay: number; spy: [number, number][] }
 export interface Trade {
   id: string; symbol: string; name: string; cls: AssetClass; kind: Kind; horizon: number; dir: 1 | -1;
-  openDay: number; closeDay: number | null; held: number; size: number; ret: number | null; pl: number | null; status: "open" | "closed" | "skipped";
+  openDay: number; closeDay: number | null; held: number; size: number; stopped: boolean; ret: number | null; pl: number | null; status: "open" | "closed" | "skipped";
 }
 
 const day = (t: number) => Math.floor(t / 86400);
@@ -45,17 +46,17 @@ export function replay(entries: Entry[], pot: Omit<Pot, "key">, startDay: number
   for (const { d, o, e } of ev) {
     if (o === 0) {
       const open = [...trades.values()].filter((t) => t.status === "open").length;
-      const size = Math.min(realized * slice, realized - used);
-      const ok = open < maxOpen && size >= realized * slice * 0.5;
+      const want = realized * slice * (pot.scaled ? e.size ?? 1 : 1), size = Math.min(want, realized - used);
+      const ok = open < maxOpen && size >= want * 0.5;
       trades.set(e.id, {
         id: e.id, symbol: e.symbol, name: e.name, cls: e.cls, kind: e.kind, horizon: e.horizon, dir: e.dir,
-        openDay: d, closeDay: null, held: e.barsHeld, size: ok ? size : 0, ret: ok ? e.ret : null, pl: ok && e.ret !== null ? size * e.ret : null, status: ok ? "open" : "skipped",
+        openDay: d, closeDay: null, held: e.barsHeld, stopped: !!e.stopped, size: ok ? size : 0, ret: ok ? e.ret : null, pl: ok && e.ret !== null ? size * e.ret : null, status: ok ? "open" : "skipped",
       });
       if (ok) used += size;
     } else {
       const t = trades.get(e.id);
       if (!t || t.status !== "open") continue;
-      t.status = "closed"; t.closeDay = d; t.ret = e.ret; t.pl = t.size * (e.ret ?? 0);
+      t.status = "closed"; t.closeDay = d; t.ret = e.ret; t.stopped = !!e.stopped; t.pl = t.size * (e.ret ?? 0);
       realized += t.pl; used -= t.size;
       if (curve[curve.length - 1][0] === d) curve[curve.length - 1][1] = realized; else curve.push([d, realized]);
     }
