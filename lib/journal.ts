@@ -4,6 +4,10 @@ import { Candle } from "./indicators";
 import { AssetClass } from "./universe";
 import { readStore, writeStore } from "./store";
 import { updatePaper } from "./paper";
+import { dayTrade, sizeFactor, typicalRange } from "./risk";
+
+/** Стоп за сделките за деня: 1,5 пъти обичайния размах в рамките на деня. Избран предварително, не нагаждан към теста. */
+export const DAY_STOP = 1.5;
 
 export type Kind = "reliable" | "test" | "strength";
 export interface Entry {
@@ -12,6 +16,8 @@ export interface Entry {
   ret: number | null; // след разходи
   bench: number | null; // S&P 500 за същото време
   barsHeld: number; closed: boolean;
+  /** Само за сделките за деня: стоп (дял от цената), ударен ли е, VIX при сигнала и колко от обичайната сума влиза. */
+  stop?: number; stopped?: boolean; vix?: number; size?: number;
 }
 
 const day = (t: number) => Math.floor(t / 86400);
@@ -32,6 +38,10 @@ function check(e: Entry, c: Candle[] | undefined, spy: Candle[] | undefined) {
   e.last = c[j].c;
   e.barsHeld = j - i + 1;
   e.ret = e.dir * (c[j].c / c[i].o - 1) - COST[e.cls];
+  if (e.horizon === 1) {
+    const range = typicalRange(c, i - 1), t = dayTrade(c[i], e.dir, DAY_STOP * range, COST[e.cls]);
+    e.stop = DAY_STOP * range; e.stopped = t.stopped; e.ret = t.ret; e.last = t.exit; e.size = sizeFactor(range, e.vix ?? 20);
+  }
   if (spy && e.cls === "stock") {
     const a = spy.findIndex((x) => day(x.t) >= e.entryDay!), b = spy.findLastIndex((x) => day(x.t) <= day(c[j].t));
     e.bench = a >= 0 && b >= a ? spy[b].c / spy[a].o - 1 : null;
@@ -52,6 +62,7 @@ export async function updateJournal(b: Brain, candles: Map<string, Candle[]>) {
     list.push({
       id: `${b.day}-${r.symbol}-${horizon}-${kind}`, at: b.at, kind, symbol: r.symbol, name: r.name, cls: r.cls, horizon, dir, chance,
       signalDay: b.day, entryDay: null, entry: null, exitDay: null, last: null, ret: null, bench: null, barsHeld: 0, closed: false,
+      ...(horizon === 1 ? { vix: b.vix } : {}),
     });
   };
 

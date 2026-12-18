@@ -10,7 +10,7 @@ export default function SettingsPage() {
   const tr = useTr();
   const [s, setS] = useState<PublicSettings | null>(null), [msg, setMsg] = useState<{ where: string; text: string; ok: boolean } | null>(null);
   const [token, setToken] = useState(""), [pw, setPw] = useState(""), [pw2, setPw2] = useState(""), [code, setCode] = useState("");
-  const [account, setAccount] = useState(""), [risk, setRisk] = useState("");
+  const [account, setAccount] = useState(""), [risk, setRisk] = useState(""), [sec, setSec] = useState("");
   useEffect(() => {
     setCode(`AURUM-${(crypto.getRandomValues(new Uint32Array(1))[0] % 900000) + 100000}`);
     fetch("/api/settings").then((r) => r.json()).then((x: PublicSettings) => { setS(x); setAccount(String(x.account)); setRisk(String(x.risk)); }).catch(() => {});
@@ -60,6 +60,17 @@ export default function SettingsPage() {
         <button className="btn btn-ghost" disabled={!token} onClick={async () => { if (await go("tg", { token }, tr("Ключът е запазен. Сега направи стъпка 3."))) setToken(""); }}>{tr("Запази ключа")}</button>
         {s.telegram.hasToken && !s.telegram.ready && <><ol className="plain" start={3}><li>{tr("Отвори твоя нов бот и му прати точно това: ")}<b>{code}</b></li></ol><button className="btn" style={{ marginTop: 10 }} onClick={() => go("tg", { action: "link", code }, tr("Готово, свързан е!"))}>{tr("Изпратих го")}</button></>}
         {say("tg")}
+      </section>
+
+      <section className="panel panel-pad" style={{ marginBottom: 20 }}>
+        <div className="panel-title"><h2>{tr("Данни от SEC")}</h2></div>
+        <p className="muted" style={{ marginTop: 0 }}>{tr("За отчетите на американските фирми и за покупките на техните шефове AURUM тегли безплатни данни от SEC, американския регулатор. SEC иска имейл за връзка при проблем. Той отива само към SEC, пази се само на този компютър и не се качва в GitHub.")}</p>
+        <p style={{ marginTop: 0 }}>{s.sec ? <>{tr("Сега: ")}<b>{s.sec}</b></> : <span className="down">{tr("Няма имейл. Без него AURUM не тегли нищо от SEC.")}</span>}</p>
+        <form onSubmit={async (e) => { e.preventDefault(); if (await go("sec", { sec }, tr("Запазено."))) setSec(""); }} className="grid g-2" style={{ alignItems: "end" }}>
+          <div className="field"><label htmlFor="st-sec">{tr("Имейл за SEC")}</label><input id="st-sec" type="email" autoComplete="email" value={sec} onChange={(e) => setSec(e.target.value)} /></div>
+          <div><button className="btn">{tr("Запази")}</button></div>
+        </form>
+        {say("sec")}
       </section>
 
       <section className="panel panel-pad">
