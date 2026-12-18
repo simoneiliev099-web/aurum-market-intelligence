@@ -31,3 +31,4 @@ ok('paper: curve sums the parts',near(L.curve.at(-1)[1],5000+5000/18*.1),L.curve
 const sc=[{...e('N1',10,11,11,.01,'test',1),size:.5},{...e('GOLD',10,11,11,.01,'test',1),cls:'commodity'}];const SC=P.account(sc,P.POTS.short,0);
 ok('paper: day trades are smaller when the market is nervous',near(SC.closed[0].size,500),SC.closed[0]&&SC.closed[0].size);
 ok('paper: no commodities in day trades',SC.count===1&&SC.closed[0].id==='N1');
+const CR=P.account([{...e('BTC',10,11,11,.01,'test',1),cls:'crypto'}],P.POTS.short,0);ok('paper: no crypto in day trades',CR.count===0);
